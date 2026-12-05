@@ -1,14 +1,41 @@
 "use client";
 
-import { useEffect } from "react";
-import { X } from "lucide-react";
+import { useEffect, useMemo, useRef, useState } from "react";
+import { Bookmark, Check, Copy, X } from "lucide-react";
 
 interface GuideModalProps {
   open: boolean;
   onClose: () => void;
 }
 
+function buildBookmarkletCode(origin: string): string {
+  const safeOrigin = origin.replace(/'/g, "");
+  return `javascript:(function(){var o='${safeOrigin}';var es=performance.getEntriesByType('resource').map(function(e){return e.name;});var dm='';for(var i=es.length-1;i>=0;i--){if(/\\/v1\\/produce\\/danmu\\/EPISODE\\/\\d+/i.test(es[i])||/comment\\.bilibili\\.com\\/\\d+\\.xml/i.test(es[i])){dm=es[i];break;}}if(!dm&&/bilibili\\.com\\/video\\//i.test(location.href)){dm=location.href;}if(!dm){alert('未检测到当前集的弹幕请求，请先开始播放视频（或切换一下集数）后再点击此书签。');return;}window.open(o+'/?danmaku='+encodeURIComponent(dm),'_blank');})();`;
+}
+
 export function GuideModal({ open, onClose }: GuideModalProps) {
+  const [origin, setOrigin] = useState("https://danmu-deck.vercel.app");
+  const [copied, setCopied] = useState(false);
+  const bookmarkRef = useRef<HTMLAnchorElement | null>(null);
+
+  useEffect(() => {
+    if (typeof window !== "undefined" && window.location.origin) {
+      setOrigin(window.location.origin);
+    }
+  }, []);
+
+  const bookmarkletCode = useMemo(
+    () => buildBookmarkletCode(origin),
+    [origin],
+  );
+
+  // Set javascript: href via DOM ref to keep React happy and drag-to-bookmarks working
+  useEffect(() => {
+    if (open && bookmarkRef.current) {
+      bookmarkRef.current.setAttribute("href", bookmarkletCode);
+    }
+  }, [open, bookmarkletCode]);
+
   useEffect(() => {
     if (!open) return;
     const onKeyDown = (e: KeyboardEvent) => {
@@ -17,6 +44,16 @@ export function GuideModal({ open, onClose }: GuideModalProps) {
     window.addEventListener("keydown", onKeyDown);
     return () => window.removeEventListener("keydown", onKeyDown);
   }, [open, onClose]);
+
+  const handleCopyBookmarklet = async () => {
+    try {
+      await navigator.clipboard.writeText(bookmarkletCode);
+      setCopied(true);
+      setTimeout(() => setCopied(false), 2000);
+    } catch {
+      // ignore clipboard errors
+    }
+  };
 
   if (!open) return null;
 
@@ -74,10 +111,46 @@ export function GuideModal({ open, onClose }: GuideModalProps) {
             </ul>
           </section>
 
-          {/* 02 Danmaku Sources */}
+          {/* 02 Bookmarklet */}
+          <section className="flex flex-col gap-3 border-t border-[var(--border)] pt-5">
+            <h3 className="font-display-en text-xs tracking-widest text-[var(--accent)]">
+              02 / BOOKMARKLET · 人人视频 / B站 一键提取书签
+            </h3>
+            <p className="text-xs text-[var(--fg-muted)]">
+              人人视频剧集页地址只包含剧集编号、不显示单集弹幕 ID。把下方按钮<strong className="text-[var(--fg)]">直接拖到浏览器书签栏</strong>；以后在人人视频或 B 站播放页看剧时点一下书签，即可自动提取当前集弹幕并在 DanmuDeck 中打开，无需翻开发者工具：
+            </p>
+            <div className="flex flex-wrap items-center gap-2.5 border border-[var(--border)] bg-[var(--bg-subtle)] p-3">
+              <a
+                ref={bookmarkRef}
+                onClick={(e) => e.preventDefault()}
+                title="请按住鼠标将此按钮拖到浏览器书签栏"
+                className="inline-flex items-center gap-1.5 bg-[var(--accent)] px-3.5 py-2 text-xs font-medium text-[var(--accent-fg)] no-underline cursor-grab active:cursor-grabbing"
+              >
+                <Bookmark className="h-3.5 w-3.5" />
+                <span>发到 DanmuDeck</span>
+              </a>
+              <button
+                type="button"
+                onClick={() => void handleCopyBookmarklet()}
+                className="inline-flex items-center gap-1.5 border border-[var(--border-strong)] bg-[var(--bg)] px-3 py-2 text-xs text-[var(--fg)] transition-colors hover:border-[var(--accent)] cursor-pointer"
+              >
+                {copied ? (
+                  <Check className="h-3.5 w-3.5 text-[var(--success)]" />
+                ) : (
+                  <Copy className="h-3.5 w-3.5" />
+                )}
+                <span>{copied ? "已复制书签代码" : "复制书签代码"}</span>
+              </button>
+              <span className="text-[11px] text-[var(--fg-subtle)]">
+                拖动橙色按钮到书签栏即可（不要直接点击）
+              </span>
+            </div>
+          </section>
+
+          {/* 03 Danmaku Sources */}
           <section className="flex flex-col gap-2 border-t border-[var(--border)] pt-5">
             <h3 className="font-display-en text-xs tracking-widest text-[var(--accent)]">
-              02 / DANMAKU · 弹幕加载方式
+              03 / DANMAKU · 手动加载方式
             </h3>
             <div className="overflow-x-auto border border-[var(--border)]">
               <table className="w-full border-collapse text-left text-xs">
@@ -97,7 +170,7 @@ export function GuideModal({ open, onClose }: GuideModalProps) {
                   <tr>
                     <td className="px-3 py-2 text-[var(--fg)]">人人视频</td>
                     <td className="px-3 py-2">
-                      剧集链接、弹幕接口链接，或直接输入纯数字剧集弹幕 ID
+                      推荐使用上方书签一键提取；也支持直接粘贴单集弹幕直链或单集数字 ID
                     </td>
                   </tr>
                   <tr>
@@ -117,41 +190,20 @@ export function GuideModal({ open, onClose }: GuideModalProps) {
             </div>
           </section>
 
-          {/* 03 Controls & URL params */}
+          {/* 04 Controls & Privacy */}
           <section className="flex flex-col gap-2 border-t border-[var(--border)] pt-5">
             <h3 className="font-display-en text-xs tracking-widest text-[var(--accent)]">
-              03 / CONTROLS &amp; URL · 控制与直达参数
+              04 / CONTROLS &amp; PRIVACY · 控制与隐私
             </h3>
             <ul className="flex flex-col gap-1.5 text-xs text-[var(--fg-muted)]">
               <li>
-                右侧面板可实时调节<strong className="text-[var(--fg)]">弹幕速度（0.5x–2.0x）、不透明度、字号、显示区域（25%–100%）与防重叠</strong>，设置会自动保存在本地浏览器。
+                <strong className="text-[var(--fg)]">隐私保护</strong>：本地视频、字幕与本地弹幕文件全程在浏览器内存中播放，不上传服务器。
               </li>
               <li>
-                支持通过 URL 参数直接加载直播流与在线弹幕，便于收藏或分享：
-                <div className="mt-1.5 overflow-x-auto border border-[var(--border)] bg-[var(--bg-subtle)] px-2.5 py-1.5 font-mono text-[11px] text-[var(--fg)]">
-                  ?stream=直播流地址&amp;danmaku=视频页或弹幕链接
-                </div>
+                <strong className="text-[var(--fg)]">URL 直达参数</strong>：支持 <code className="border border-[var(--border)] bg-[var(--bg-subtle)] px-1 py-0.5 text-[var(--fg)]">?stream=...&amp;danmaku=...</code> 直接载入直播流与弹幕。
               </li>
               <li>
-                播放器常用快捷键：<code className="border border-[var(--border)] bg-[var(--bg-subtle)] px-1 py-0.5 text-[var(--fg)]">Space</code> 播放/暂停、<code className="border border-[var(--border)] bg-[var(--bg-subtle)] px-1 py-0.5 text-[var(--fg)]">← / →</code> 快退快进、<code className="border border-[var(--border)] bg-[var(--bg-subtle)] px-1 py-0.5 text-[var(--fg)]">↑ / ↓</code> 音量调节。
-              </li>
-            </ul>
-          </section>
-
-          {/* 04 Privacy & FAQ */}
-          <section className="flex flex-col gap-2 border-t border-[var(--border)] pt-5">
-            <h3 className="font-display-en text-xs tracking-widest text-[var(--accent)]">
-              04 / PRIVACY &amp; FAQ · 隐私与常见问题
-            </h3>
-            <ul className="flex flex-col gap-1.5 text-xs text-[var(--fg-muted)]">
-              <li>
-                <strong className="text-[var(--fg)]">本地文件会上传吗？</strong> 不会。本地视频、字幕与本地弹幕文件全程在你的浏览器内存中读取与播放，不经过服务器。
-              </li>
-              <li>
-                <strong className="text-[var(--fg)]">为什么有时在线弹幕获取失败？</strong> 线上平台接口（如 B 站对云主机节点的偶发风控，或人人视频旧接口调整）可能受限；此时可直接下载 XML/JSON 弹幕文件拖入页面作为稳定兜底。
-              </li>
-              <li>
-                <strong className="text-[var(--fg)]">直播流无法播放？</strong> 请确认链接为有效的 <code className="text-[var(--fg)]">.m3u8</code> 地址且目标服务器允许跨域（CORS）访问。
+                <strong className="text-[var(--fg)]">快捷键</strong>：<code className="border border-[var(--border)] bg-[var(--bg-subtle)] px-1 py-0.5 text-[var(--fg)]">Space</code> 播放/暂停、<code className="border border-[var(--border)] bg-[var(--bg-subtle)] px-1 py-0.5 text-[var(--fg)]">← / →</code> 快退快进、<code className="border border-[var(--border)] bg-[var(--bg-subtle)] px-1 py-0.5 text-[var(--fg)]">↑ / ↓</code> 音量调节。
               </li>
             </ul>
           </section>
