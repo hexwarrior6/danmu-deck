@@ -416,7 +416,7 @@ export function PlayerWorkspace() {
             </button>
 
             <a
-              href="https://github.com/hexwarrior6/DanmuDeck"
+              href="https://github.com/hexwarrior6/danmu-deck"
               target="_blank"
               rel="noreferrer"
               className="inline-flex items-center gap-1.5 border border-[var(--border)] bg-[var(--bg-elevated)] px-3 py-1.5 text-xs text-[var(--fg-muted)] transition-colors hover:border-[var(--border-strong)] hover:text-[var(--fg)]"
