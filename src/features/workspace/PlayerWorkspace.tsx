@@ -51,8 +51,8 @@ const DanmuPlayer = dynamic(
   },
 );
 
-const SETTINGS_STORAGE_KEY = "hex6-danmu-settings-v1";
-const THEME_STORAGE_KEY = "hex6-danmu-theme";
+const SETTINGS_STORAGE_KEY = "danmudeck-settings-v1";
+const THEME_STORAGE_KEY = "danmudeck-theme";
 const AREA_PRESETS = [25, 50, 75, 100] as const;
 
 type StatusTone = "neutral" | "success" | "error";
@@ -396,11 +396,11 @@ export function PlayerWorkspace() {
             <Hex6Wordmark theme={theme} height={20} />
             <span className="h-4 w-px bg-[var(--border-strong)]" />
             <div className="flex items-baseline gap-2.5">
-              <h1 className="font-display-zh text-lg leading-none tracking-wide text-[var(--fg)]">
-                本地弹幕播放器
+              <h1 className="font-display-en text-lg leading-none tracking-wider text-[var(--fg)]">
+                DanmuDeck
               </h1>
               <span className="font-display-en hidden text-[11px] tracking-widest text-[var(--fg-subtle)] sm:inline">
-                LOCAL / HLS
+                BY HEX6
               </span>
             </div>
           </div>
@@ -416,7 +416,7 @@ export function PlayerWorkspace() {
             </button>
 
             <a
-              href="https://github.com/hexwarrior6/DanMuWebPlayer"
+              href="https://github.com/hexwarrior6/DanmuDeck"
               target="_blank"
               rel="noreferrer"
               className="inline-flex items-center gap-1.5 border border-[var(--border)] bg-[var(--bg-elevated)] px-3 py-1.5 text-xs text-[var(--fg-muted)] transition-colors hover:border-[var(--border-strong)] hover:text-[var(--fg)]"

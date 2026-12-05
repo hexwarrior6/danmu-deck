@@ -1,6 +1,6 @@
-# DanMuWebPlayer · Hex6 本地弹幕播放器
+# DanmuDeck · By Hex6
 
-基于 **Next.js（App Router）**、**ArtPlayer** 与 **Hex6 VI** 视觉系统构建的本地弹幕播放器。支持本地视频、HLS（`.m3u8`）直播流、本地字幕，以及粘贴 **B 站 / 人人视频** 链接一键获取弹幕，零配置适配 **Vercel** 部署。
+**DanmuDeck** 是一款基于 **Next.js（App Router）**、**ArtPlayer** 与 **Hex6 VI** 视觉系统构建的本地弹幕放映台。支持本地视频、HLS（`.m3u8`）直播流、本地字幕，以及粘贴 **B 站 / 人人视频** 链接一键获取弹幕，零配置适配 **Vercel** 部署。
 
 ---
 

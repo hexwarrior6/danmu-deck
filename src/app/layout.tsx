@@ -23,9 +23,9 @@ const bingVerification = process.env.NEXT_PUBLIC_BING_VERIFICATION;
 const clarityId = process.env.NEXT_PUBLIC_CLARITY_ID;
 
 export const metadata: Metadata = {
-  title: "DanMuWebPlayer · Hex6 本地弹幕播放器",
+  title: "DanmuDeck · By Hex6",
   description:
-    "极简克制的本地视频与 HLS 直播弹幕播放器，支持粘贴 B 站 / 人人视频链接一键加载弹幕及本地 XML / JSON 弹幕文件。",
+    "DanmuDeck · By Hex6 — 极简克制的本地视频与 HLS 直播弹幕放映台，支持粘贴 B 站 / 人人视频链接一键加载弹幕及本地 XML / JSON 弹幕文件。",
   icons: {
     icon: "/favicon.png",
   },
@@ -43,7 +43,7 @@ export const metadata: Metadata = {
 const themeInitScript = `
 (function() {
   try {
-    var saved = localStorage.getItem('hex6-danmu-theme');
+    var saved = localStorage.getItem('danmudeck-theme');
     var theme = saved === 'light' ? 'light' : 'dark';
     document.documentElement.setAttribute('data-theme', theme);
   } catch (e) {
