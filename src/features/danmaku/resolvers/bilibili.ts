@@ -63,18 +63,16 @@ function decodeXmlBuffer(buffer: Buffer): string {
   }
 }
 
-interface BilibiliViewResponse {
+interface BilibiliPageItem {
+  page: number;
+  cid: number;
+  part?: string;
+}
+
+interface BilibiliPagelistResponse {
   code: number;
   message?: string;
-  data?: {
-    title?: string;
-    cid?: number;
-    pages?: Array<{
-      page: number;
-      cid: number;
-      part?: string;
-    }>;
-  };
+  data?: BilibiliPageItem[];
 }
 
 export async function resolveBilibiliDanmaku(rawInput: string): Promise<{
@@ -111,51 +109,71 @@ export async function resolveBilibiliDanmaku(rawInput: string): Promise<{
     // plain BV string without URL
   }
 
-  let viewUrl = "";
+  // Use /x/player/pagelist instead of /x/web-interface/view to avoid HTTP 412 anti-bot blocks
+  let pagelistUrl = "";
   if (bvidMatch) {
-    viewUrl = `https://api.bilibili.com/x/web-interface/view?bvid=${encodeURIComponent(bvidMatch[1])}`;
+    pagelistUrl = `https://api.bilibili.com/x/player/pagelist?bvid=${encodeURIComponent(bvidMatch[1])}`;
   } else if (aidMatch) {
-    viewUrl = `https://api.bilibili.com/x/web-interface/view?aid=${encodeURIComponent(aidMatch[1])}`;
+    pagelistUrl = `https://api.bilibili.com/x/player/pagelist?aid=${encodeURIComponent(aidMatch[1])}`;
   } else {
     throw new Error("未能从该 B 站链接中提取到 BV 号或 AV 号，请粘贴视频页链接（如 bilibili.com/video/BV...）");
   }
 
-  const { buffer: viewBuf } = await fetchBufferWithLimits(viewUrl, {
+  const { buffer: pageBuf } = await fetchBufferWithLimits(pagelistUrl, {
     headers: { Referer: "https://www.bilibili.com/" },
   });
 
-  const viewJson = JSON.parse(viewBuf.toString("utf-8")) as BilibiliViewResponse;
-  if (viewJson.code !== 0 || !viewJson.data) {
+  const pageJson = JSON.parse(pageBuf.toString("utf-8")) as BilibiliPagelistResponse;
+  if (pageJson.code !== 0 || !Array.isArray(pageJson.data) || pageJson.data.length === 0) {
     throw new Error(
-      `B 站视频信息获取失败（${viewJson.message || `code ${viewJson.code}`}），可能受风控或视频不可访问`,
+      `B 站分 P 信息获取失败（${pageJson.message || `code ${pageJson.code}`}），可能受风控或视频不可访问`,
     );
   }
 
-  const pages = viewJson.data.pages ?? [];
+  const pages = pageJson.data;
   const targetPage =
     pages.find((p) => p.page === pageNum) ?? pages[pageNum - 1] ?? pages[0];
-  const cid = targetPage?.cid ?? viewJson.data.cid;
+  const cid = targetPage?.cid;
 
   if (!cid) {
     throw new Error("未找到该 B 站视频对应的弹幕分 P（cid）");
   }
 
-  const xmlUrl = `https://comment.bilibili.com/${cid}.xml`;
-  const { buffer: xmlBuf } = await fetchBufferWithLimits(xmlUrl, {
-    headers: { Referer: "https://www.bilibili.com/" },
-  });
+  const xmlEndpoints = [
+    `https://comment.bilibili.com/${cid}.xml`,
+    `https://api.bilibili.com/x/v1/dm/list.so?oid=${cid}`,
+  ];
 
-  const xmlText = decodeXmlBuffer(xmlBuf);
+  let xmlText = "";
+  let lastError: Error | null = null;
+  for (const endpoint of xmlEndpoints) {
+    try {
+      const { buffer: xmlBuf } = await fetchBufferWithLimits(endpoint, {
+        headers: { Referer: "https://www.bilibili.com/" },
+      });
+      xmlText = decodeXmlBuffer(xmlBuf);
+      if (xmlText.includes("<d ")) break;
+    } catch (error) {
+      lastError = error instanceof Error ? error : new Error("弹幕 XML 请求失败");
+    }
+  }
+
+  if (!xmlText) {
+    throw lastError ?? new Error("B 站弹幕 XML 获取失败");
+  }
+
   const items = parseXmlDanmaku(xmlText);
   if (items.length === 0) {
     throw new Error("B 站弹幕接口返回为空，该视频暂无弹幕或当前节点被限流");
   }
 
-  const baseTitle = viewJson.data.title || (bvidMatch ? bvidMatch[1] : `av${aidMatch?.[1]}`);
-  const title =
-    pages.length > 1 && targetPage?.part
-      ? `${baseTitle} · P${targetPage.page} ${targetPage.part}`
-      : baseTitle;
+  const fallbackId = bvidMatch ? bvidMatch[1] : `av${aidMatch?.[1]}`;
+  const partTitle = targetPage.part?.trim();
+  const title = partTitle
+    ? pages.length > 1
+      ? `P${targetPage.page} ${partTitle}`
+      : partTitle
+    : fallbackId;
 
   return { title, items };
 }
