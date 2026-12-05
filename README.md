@@ -145,7 +145,6 @@ danmu-deck/
 │       │   ├── normalize.ts           # XML / JSON 轻量格式化器
 │       │   └── resolvers/             # B站、人人视频、直链解析与 SSRF 防护
 │       └── workspace/                 # 一体化对齐放映台工作台（PlayerWorkspace）
-├── .env.example                       # 可选统计与验证环境变量模板
 ├── next.config.ts
 └── package.json
 ```
@@ -181,13 +180,6 @@ npm run start       # 启动生产构建预览
 [![Deploy with Vercel](https://vercel.com/button)](https://vercel.com/new/clone?repository-url=https%3A%2F%2Fgithub.com%2Fhexwarrior6%2Fdanmu-deck)
 
 或在 [Vercel](https://vercel.com/new) 中直接导入本仓库（自动识别为 **Next.js**，所有构建配置保持默认即可）。
-
-可选环境变量（参考 [.env.example](.env.example)）：
-
-| 变量名 | 必填 | 说明 |
-| --- | --- | --- |
-| `NEXT_PUBLIC_CLARITY_ID` | 否 | Microsoft Clarity 站点统计 ID |
-| `NEXT_PUBLIC_BING_VERIFICATION` | 否 | Bing 站长验证 Token |
 
 ---
 
