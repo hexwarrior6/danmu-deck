@@ -1,70 +1,55 @@
-# 本地弹幕播放器
+# DanMuWebPlayer · Hex6 本地弹幕播放器
 
-本项目是一个极简风格的本地弹幕播放器，支持本地视频文件与多种格式弹幕文件的加载与播放。用户可以在本地浏览器中体验弹幕视频的乐趣，无需上传文件，保护隐私，操作便捷。
+基于 **Next.js（App Router）**、**ArtPlayer** 与 **Hex6 VI** 视觉系统重构的本地弹幕播放器。支持本地视频、HLS（`.m3u8`）直播流、本地字幕与多源弹幕加载，可直接部署到 **Vercel**。
 
-![截图](screenshot.png)
+## 核心功能
 
-## 功能特色
-
-- 支持本地 MP4 视频文件播放。
-- 支持在线直播流播放（HLS、RTMP、HTTP-FLV 等格式）。
-- 支持本地弹幕文件加载：
-    - 标准 XML 格式（如 B 站导出弹幕）。
-    - 人人视频 JSON 格式。
-- 支持通过 人人视频弹幕 ID 在线获取弹幕。
-- 支持弹幕速度调节（0.1x - 2.0x）。
-- 使用 Web Worker 异步解析 XML 弹幕，提高大文件加载性能。
-- 弹幕根据视频播放时间实时加载，优化观看体验。
-- 实时发送弹幕，体验与主流弹幕网站一致。
-- 响应式布局，适配桌面端与移动端。
-- 极简美观的 UI 设计。
-
-## 使用方法
-
-1.  打开本项目的 `index.html` 文件（建议使用现代浏览器，如 Chrome、Edge、Safari）。
-    > 也可以直接访问：[https://hexwarrior6.github.io/DanMuWebPlayer/](https://hexwarrior6.github.io/DanMuWebPlayer/)
-2.  在右侧"上传视频"区域，选择以下方式之一：
-    *   **本地视频**：点击"选择本地视频文件"按钮选择本地 MP4 视频文件。
-    *   **在线直播**：在直播源输入框中输入直播流地址（支持 HLS、RTMP、HTTP-FLV 等格式），点击"加载"按钮。
-3.  在右侧"上传弹幕（任选一种）"区域，选择一种方式加载弹幕：
-    *   **标准XML弹幕**：点击按钮选择本地 XML 弹幕文件。
-    *   **人人视频JSON弹幕**：点击按钮选择本地 JSON 弹幕文件。
-    *   **通过ID获取**：在输入框中输入人人视频剧集弹幕 ID，点击"获取"按钮。
-4.  视频/直播加载后会自动初始化播放器。
-5.  点击播放按钮开始播放视频/直播，弹幕会随视频实时显示。
-6.  可以通过"弹幕速度"滑块实时调整弹幕的滚动速度。
-7.  可在播放器下方的输入框输入弹幕内容并点击"发送"按钮，弹幕会实时显示在视频上方。
+- **隐私优先的本地播放**：本地视频（MP4 / MKV / WebM）与字幕（`.srt` / `.vtt`）全程通过浏览器 `ObjectURL` 播放，不上传服务器。
+- **HLS 在线直播流**：内置 `hls.js`，支持直接粘贴 `.m3u8` 直播源播放。
+- **一键粘贴 URL 获取弹幕**：通过 Next.js 服务端代理 `/api/danmaku/fetch` 绕过浏览器 CORS：
+  - 支持 **B 站视频页链接**（`bilibili.com/video/BV...`、`b23.tv` 短链、分 P `?p=N`、直接输入 BV 号）
+  - 支持 **人人视频剧集链接 / 剧集 ID**（依赖上游公开接口可用性）
+  - 兼容标准 **XML / JSON 弹幕直链**
+- **本地弹幕文件支持**：支持点击或拖拽加载本地标准 XML（含滚动 / 顶部 / 底部弹幕）与人人视频 JSON 弹幕文件。
+- **完整弹幕控制**：实时调节速度（`0.5x–2.0x`）、不透明度、字号、显示区域（25%–100%）、防重叠与本地发送弹幕；偏好自动保存到 `localStorage`。
+- **URL 参数直达**：支持通过查询参数直接打开流与弹幕，例如 `/?stream=<m3u8_url>&danmaku=<video_or_danmaku_url>`。
+- **Hex6 VI 双主题**：默认探索黑（`#080B0C`）观影模式，支持切换暖纸白（`#F7F5EF`）浅色模式。
 
 ## 技术栈
 
-- [DPlayer](https://github.com/DIYgod/DPlayer)：弹幕视频播放器
-- 原生 JavaScript (ES6+)
-- HTML5 + CSS3
-- Web Workers
+- **框架**：Next.js 15（App Router）+ React 19 + TypeScript
+- **样式**：Tailwind CSS v4 + Hex6 VI Design Tokens
+- **播放器**：[ArtPlayer](https://artplayer.org/) + `artplayer-plugin-danmuku` + `hls.js`
+- **品牌资产**：Hex6 SVG 字标、得意黑（Smiley Sans）、Hex6 Sans Regular
 
-## 兼容性
+## 本地运行
 
-- 支持主流现代浏览器（Chrome、Edge、Safari、Firefox）
-- 支持桌面端与移动端自适应
+需要 Node.js 20+：
 
-## 项目结构
-/index.html         主页面及核心逻辑
-/favicon.png        网站图标
-/README.md          项目说明文档
-/screenshot.png     项目截图
+```bash
+npm install
+npm run dev
+```
+
+打开 [http://localhost:3000](http://localhost:3000)。
+
+### 常用检查命令
+
+```bash
+npm run typecheck   # TypeScript 类型检查
+npm run lint        # ESLint 检查
+npm run build       # 生产构建验证
+```
+
+## 部署到 Vercel
+
+1. 将本仓库导入 [Vercel](https://vercel.com/new)。
+2. 框架预设选择 **Next.js**（自动识别），无需额外构建配置。
+3. 可选环境变量（参见 `.env.example`）：
+   - `NEXT_PUBLIC_CLARITY_ID`：Microsoft Clarity 统计 ID
+   - `NEXT_PUBLIC_BING_VERIFICATION`：Bing 站长验证 token
 
 ## 注意事项
 
-- 本项目所有操作均在本地浏览器完成，不会上传任何文件到服务器，安全可靠。
-- 支持的弹幕格式包括标准 XML（如 B 站导出）和人人视频 JSON。
-- 通过 ID 获取弹幕功能依赖人人视频的公开接口，接口可用性无法保证。
-- 直播流播放依赖于浏览器对相应格式的支持，部分格式可能需要特定浏览器或插件支持。
-- 若遇到弹幕加载缓慢或解析失败，请检查文件格式是否正确或尝试更换浏览器。
-
-## 致谢
-
-- 感谢 [DPlayer](https://github.com/DIYgod/DPlayer) 提供优秀的弹幕播放器组件。
-
----
-
-欢迎反馈建议与问题！
+- 线上平台接口（尤其是人人视频公开接口与 B 站云主机节点请求）存在上游变更或限流可能；当接口受限时，可随时使用本地 `.xml` / `.json` 弹幕文件作为稳定兜底。
+- 服务端弹幕代理内置了公网 URL 校验（拦截内网/本地地址）、10 秒超时与 8MB 响应体限制。
