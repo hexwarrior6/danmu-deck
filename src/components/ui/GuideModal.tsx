@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Bookmark, Check, Copy, X } from "lucide-react";
 
 interface GuideModalProps {
@@ -8,33 +8,21 @@ interface GuideModalProps {
   onClose: () => void;
 }
 
-function buildBookmarkletCode(origin: string): string {
-  const safeOrigin = origin.replace(/'/g, "");
-  return `javascript:(function(){var o='${safeOrigin}';var es=performance.getEntriesByType('resource').map(function(e){return e.name;});var dm='';for(var i=es.length-1;i>=0;i--){if(/\\/v1\\/produce\\/danmu\\/EPISODE\\/\\d+/i.test(es[i])||/comment\\.bilibili\\.com\\/\\d+\\.xml/i.test(es[i])){dm=es[i];break;}}if(!dm&&/bilibili\\.com\\/video\\//i.test(location.href)){dm=location.href;}if(!dm){alert('未检测到当前集的弹幕请求，请先开始播放视频（或切换一下集数）后再点击此书签。');return;}window.open(o+'/?danmaku='+encodeURIComponent(dm),'_blank');})();`;
-}
+// Extracts the latest RRMJ single-episode danmaku ID from loaded network resources,
+// copies it to clipboard, and shows a prompt so user can paste straight into DanmuDeck.
+const RRMJ_ID_BOOKMARKLET =
+  "javascript:(function(){var es=performance.getEntriesByType('resource').map(function(e){return e.name;});var id='';for(var i=es.length-1;i>=0;i--){var m=es[i].match(/\\/v1\\/produce\\/danmu\\/EPISODE\\/(\\d+)/i);if(m){id=m[1];break;}}if(!id){alert('未检测到人人视频弹幕请求，请先开始播放当前集（或切换一下集数）后再点击此书签。');return;}if(navigator.clipboard&&navigator.clipboard.writeText){navigator.clipboard.writeText(id).catch(function(){});}window.prompt('已提取当前集弹幕 ID（已尝试自动复制），直接粘贴到 DanmuDeck「人人视频」输入框即可：',id);})();";
 
 export function GuideModal({ open, onClose }: GuideModalProps) {
-  const [origin, setOrigin] = useState("https://danmu-deck.vercel.app");
   const [copied, setCopied] = useState(false);
   const bookmarkRef = useRef<HTMLAnchorElement | null>(null);
-
-  useEffect(() => {
-    if (typeof window !== "undefined" && window.location.origin) {
-      setOrigin(window.location.origin);
-    }
-  }, []);
-
-  const bookmarkletCode = useMemo(
-    () => buildBookmarkletCode(origin),
-    [origin],
-  );
 
   // Set javascript: href via DOM ref to keep React happy and drag-to-bookmarks working
   useEffect(() => {
     if (open && bookmarkRef.current) {
-      bookmarkRef.current.setAttribute("href", bookmarkletCode);
+      bookmarkRef.current.setAttribute("href", RRMJ_ID_BOOKMARKLET);
     }
-  }, [open, bookmarkletCode]);
+  }, [open]);
 
   useEffect(() => {
     if (!open) return;
@@ -47,7 +35,7 @@ export function GuideModal({ open, onClose }: GuideModalProps) {
 
   const handleCopyBookmarklet = async () => {
     try {
-      await navigator.clipboard.writeText(bookmarkletCode);
+      await navigator.clipboard.writeText(RRMJ_ID_BOOKMARKLET);
       setCopied(true);
       setTimeout(() => setCopied(false), 2000);
     } catch {
@@ -114,10 +102,10 @@ export function GuideModal({ open, onClose }: GuideModalProps) {
           {/* 02 Bookmarklet */}
           <section className="flex flex-col gap-3 border-t border-[var(--border)] pt-5">
             <h3 className="font-display-en text-xs tracking-widest text-[var(--accent)]">
-              02 / BOOKMARKLET · 人人视频 / B站 一键提取书签
+              02 / BOOKMARKLET · 人人视频弹幕 ID 提取书签
             </h3>
             <p className="text-xs text-[var(--fg-muted)]">
-              人人视频剧集页地址只包含剧集编号、不显示单集弹幕 ID。把下方按钮<strong className="text-[var(--fg)]">直接拖到浏览器书签栏</strong>；以后在人人视频或 B 站播放页看剧时点一下书签，即可自动提取当前集弹幕并在 DanmuDeck 中打开，无需翻开发者工具：
+              人人视频剧集页地址不显示单集弹幕 ID。把下方橙色按钮<strong className="text-[var(--fg)]">拖到浏览器书签栏</strong>；在人人视频播放页点一下书签，即可直接弹出并复制当前集的数字 ID，回到 DanmuDeck 切到「人人视频」粘贴即可（不打断已加载的本地视频）：
             </p>
             <div className="flex flex-wrap items-center gap-2.5 border border-[var(--border)] bg-[var(--bg-subtle)] p-3">
               <a
@@ -127,7 +115,7 @@ export function GuideModal({ open, onClose }: GuideModalProps) {
                 className="inline-flex items-center gap-1.5 bg-[var(--accent)] px-3.5 py-2 text-xs font-medium text-[var(--accent-fg)] no-underline cursor-grab active:cursor-grabbing"
               >
                 <Bookmark className="h-3.5 w-3.5" />
-                <span>发到 DanmuDeck</span>
+                <span>提取人人弹幕 ID</span>
               </a>
               <button
                 type="button"
@@ -150,33 +138,27 @@ export function GuideModal({ open, onClose }: GuideModalProps) {
           {/* 03 Danmaku Sources */}
           <section className="flex flex-col gap-2 border-t border-[var(--border)] pt-5">
             <h3 className="font-display-en text-xs tracking-widest text-[var(--accent)]">
-              03 / DANMAKU · 手动加载方式
+              03 / DANMAKU · 弹幕加载方式
             </h3>
             <div className="overflow-x-auto border border-[var(--border)]">
               <table className="w-full border-collapse text-left text-xs">
                 <thead>
                   <tr className="border-b border-[var(--border)] bg-[var(--bg-subtle)] text-[var(--fg)]">
-                    <th className="px-3 py-2 font-medium">来源</th>
-                    <th className="px-3 py-2 font-medium">支持输入示例</th>
+                    <th className="px-3 py-2 font-medium">方式</th>
+                    <th className="px-3 py-2 font-medium">输入内容</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-[var(--border)] text-[var(--fg-muted)]">
                   <tr>
                     <td className="px-3 py-2 text-[var(--fg)]">哔哩哔哩</td>
                     <td className="px-3 py-2">
-                      视频页链接（支持分 P <code className="text-[var(--fg)]">?p=2</code>）、<code className="text-[var(--fg)]">b23.tv</code> 短链、或直接输入 <code className="text-[var(--fg)]">BV...</code> 号
+                      直接粘贴视频页链接（支持分 P <code className="text-[var(--fg)]">?p=2</code>）、<code className="text-[var(--fg)]">b23.tv</code> 短链或 <code className="text-[var(--fg)]">BV...</code> 号
                     </td>
                   </tr>
                   <tr>
                     <td className="px-3 py-2 text-[var(--fg)]">人人视频</td>
                     <td className="px-3 py-2">
-                      推荐使用上方书签一键提取；也支持直接粘贴单集弹幕直链或单集数字 ID
-                    </td>
-                  </tr>
-                  <tr>
-                    <td className="px-3 py-2 text-[var(--fg)]">弹幕直链</td>
-                    <td className="px-3 py-2">
-                      返回标准 B 站 XML 或常见 JSON 格式的公网 HTTP(S) 链接
+                      用上方书签提取单集数字 ID（如 <code className="text-[var(--fg)]">331966</code>）粘贴即可
                     </td>
                   </tr>
                   <tr>

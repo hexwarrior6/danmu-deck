@@ -80,6 +80,9 @@ export function PlayerWorkspace() {
     DEFAULT_DANMAKU_SETTINGS,
   );
   const [liveUrlInput, setLiveUrlInput] = useState("");
+  const [danmakuPlatform, setDanmakuPlatform] = useState<"bilibili" | "rrmj">(
+    "bilibili",
+  );
   const [danmakuUrlInput, setDanmakuUrlInput] = useState("");
   const [isFetchingDanmaku, setIsFetchingDanmaku] = useState(false);
 
@@ -223,59 +226,65 @@ export function PlayerWorkspace() {
     setStatus({ text: "正在连接 HLS 直播流...", tone: "neutral" });
   }, []);
 
-  const fetchDanmakuByUrl = useCallback(async (rawUrl: string) => {
-    const trimmed = rawUrl.trim();
-    if (!trimmed) {
-      setStatus({
-        text: "请先粘贴 B 站 / 人人视频链接，或弹幕直链",
-        tone: "error",
-      });
-      return;
-    }
-
-    setIsFetchingDanmaku(true);
-    setStatus({ text: "正在解析并获取弹幕...", tone: "neutral" });
-
-    try {
-      const response = await fetch(
-        `/api/danmaku/fetch?url=${encodeURIComponent(trimmed)}`,
-      );
-      const data = (await response.json()) as
-        | DanmakuFetchResponse
-        | DanmakuFetchError;
-
-      if (!response.ok || !data.ok) {
+  const fetchDanmakuByUrl = useCallback(
+    async (rawInput: string, platform?: "bilibili" | "rrmj") => {
+      const trimmed = rawInput.trim();
+      if (!trimmed) {
         setStatus({
-          text: data.ok ? "弹幕获取失败" : data.error,
+          text:
+            platform === "rrmj"
+              ? "请输入人人视频单集弹幕 ID（可用书签一键提取）"
+              : "请先粘贴 B 站视频页链接或 BV 号",
           tone: "error",
         });
         return;
       }
 
-      setDanmakuList(data.items);
-      const platformTag =
-        data.platform === "bilibili"
-          ? "BILIBILI"
-          : data.platform === "rrmj"
-            ? "RRMJ"
-            : "DIRECT";
-      setDanmakuMeta({
-        label: data.title || "在线弹幕",
-        platform: platformTag,
-      });
-      setStatus({
-        text: `成功获取 ${data.count} 条弹幕（${data.title || platformTag}）`,
-        tone: "success",
-      });
-    } catch (error) {
-      setStatus({
-        text: `请求弹幕接口失败：${error instanceof Error ? error.message : "网络异常"}`,
-        tone: "error",
-      });
-    } finally {
-      setIsFetchingDanmaku(false);
-    }
-  }, []);
+      setIsFetchingDanmaku(true);
+      setStatus({ text: "正在解析并获取弹幕...", tone: "neutral" });
+
+      try {
+        const query = new URLSearchParams({ url: trimmed });
+        if (platform) query.set("platform", platform);
+        const response = await fetch(`/api/danmaku/fetch?${query.toString()}`);
+        const data = (await response.json()) as
+          | DanmakuFetchResponse
+          | DanmakuFetchError;
+
+        if (!response.ok || !data.ok) {
+          setStatus({
+            text: data.ok ? "弹幕获取失败" : data.error,
+            tone: "error",
+          });
+          return;
+        }
+
+        setDanmakuList(data.items);
+        const platformTag =
+          data.platform === "bilibili"
+            ? "BILIBILI"
+            : data.platform === "rrmj"
+              ? "RRMJ"
+              : "DIRECT";
+        setDanmakuMeta({
+          label: data.title || "在线弹幕",
+          platform: platformTag,
+        });
+        setStatus({
+          text: `成功获取 ${data.count} 条弹幕（${data.title || platformTag}）`,
+          tone: "success",
+        });
+      } catch (error) {
+        setStatus({
+          text: `请求弹幕接口失败：${error instanceof Error ? error.message : "网络异常"}`,
+          tone: "error",
+        });
+      } finally {
+        setIsFetchingDanmaku(false);
+      }
+    },
+    [],
+  );
 
   // Handle URL query params (?stream=...&danmaku=...) on initial load
   useEffect(() => {
@@ -669,19 +678,45 @@ export function PlayerWorkspace() {
               </div>
 
               <div className="flex flex-col gap-3">
+                {/* Platform selector */}
+                <div className="grid grid-cols-2 gap-1.5">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setDanmakuPlatform("bilibili");
+                      setDanmakuUrlInput("");
+                    }}
+                    className={`border py-1.5 text-xs font-medium transition-colors cursor-pointer ${
+                      danmakuPlatform === "bilibili"
+                        ? "border-[var(--accent)] bg-[var(--accent)] text-[var(--accent-fg)]"
+                        : "border-[var(--border)] bg-[var(--bg)] text-[var(--fg-muted)] hover:border-[var(--border-strong)] hover:text-[var(--fg)]"
+                    }`}
+                  >
+                    哔哩哔哩
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setDanmakuPlatform("rrmj");
+                      setDanmakuUrlInput("");
+                    }}
+                    className={`border py-1.5 text-xs font-medium transition-colors cursor-pointer ${
+                      danmakuPlatform === "rrmj"
+                        ? "border-[var(--accent)] bg-[var(--accent)] text-[var(--accent-fg)]"
+                        : "border-[var(--border)] bg-[var(--bg)] text-[var(--fg-muted)] hover:border-[var(--border-strong)] hover:text-[var(--fg)]"
+                    }`}
+                  >
+                    人人视频
+                  </button>
+                </div>
+
                 <form
                   onSubmit={(e) => {
                     e.preventDefault();
-                    void fetchDanmakuByUrl(danmakuUrlInput);
+                    void fetchDanmakuByUrl(danmakuUrlInput, danmakuPlatform);
                   }}
                   className="flex flex-col gap-2"
                 >
-                  <label
-                    htmlFor="danmaku-url-input"
-                    className="text-xs text-[var(--fg-muted)]"
-                  >
-                    粘贴视频页链接一键获取弹幕
-                  </label>
                   <div className="flex gap-2">
                     <div className="relative flex-1">
                       <Link2 className="pointer-events-none absolute top-1/2 left-2.5 h-3.5 w-3.5 -translate-y-1/2 text-[var(--fg-subtle)]" />
@@ -690,7 +725,11 @@ export function PlayerWorkspace() {
                         type="text"
                         value={danmakuUrlInput}
                         onChange={(e) => setDanmakuUrlInput(e.target.value)}
-                        placeholder="B站链接 / BV号 / 人人视频链接或ID"
+                        placeholder={
+                          danmakuPlatform === "bilibili"
+                            ? "粘贴 B站视频链接或 BV 号"
+                            : "输入单集弹幕数字 ID（如 331966）"
+                        }
                         className="w-full border border-[var(--border)] bg-[var(--bg)] py-2 pr-2.5 pl-8 text-xs text-[var(--fg)] placeholder:text-[var(--fg-subtle)] focus:border-[var(--accent)] focus:outline-none"
                       />
                     </div>
@@ -705,9 +744,23 @@ export function PlayerWorkspace() {
                       <span>{isFetchingDanmaku ? "获取中" : "获取"}</span>
                     </button>
                   </div>
-                  <p className="text-[11px] leading-relaxed text-[var(--fg-subtle)]">
-                    支持 `bilibili.com/video/BV...`、`b23.tv`、分 P `?p=2`、人人视频链接/ID 或标准 XML/JSON 弹幕直链。
-                  </p>
+
+                  {danmakuPlatform === "bilibili" ? (
+                    <p className="text-[11px] leading-relaxed text-[var(--fg-subtle)]">
+                      支持 B 站视频页链接（含分 P `?p=2`）、`b23.tv` 短链或直接粘贴 BV 号。
+                    </p>
+                  ) : (
+                    <p className="text-[11px] leading-relaxed text-[var(--fg-subtle)]">
+                      请粘贴提取出的单集数字 ID。
+                      <button
+                        type="button"
+                        onClick={() => setGuideOpen(true)}
+                        className="ml-1 text-[var(--accent)] underline underline-offset-2 hover:text-[var(--accent-hover)] cursor-pointer"
+                      >
+                        用书签一键提取 ID
+                      </button>
+                    </p>
+                  )}
                 </form>
 
                 <div className="flex items-center gap-2 border-t border-[var(--border)] pt-3">

@@ -4,14 +4,46 @@ import { isBilibiliInput, resolveBilibiliDanmaku } from "./bilibili";
 import { isRrmjInput, resolveRrmjDanmaku } from "./rrmj";
 import { assertSafePublicUrl, fetchBufferWithLimits } from "./safety";
 
+export type DanmakuPlatformHint = "bilibili" | "rrmj";
+
 export async function resolveDanmakuFromInput(
   rawInput: string,
+  platform?: DanmakuPlatformHint,
 ): Promise<DanmakuFetchResponse> {
   const trimmed = rawInput.trim();
   if (!trimmed) {
-    throw new Error("请先粘贴 B 站 / 人人视频链接，或弹幕直链 URL");
+    throw new Error(
+      platform === "rrmj"
+        ? "请输入人人视频单集弹幕 ID"
+        : platform === "bilibili"
+          ? "请粘贴 B 站视频链接或 BV 号"
+          : "请先输入链接或弹幕 ID",
+    );
   }
 
+  if (platform === "bilibili") {
+    const { title, items } = await resolveBilibiliDanmaku(trimmed);
+    return {
+      ok: true,
+      platform: "bilibili",
+      title,
+      count: items.length,
+      items,
+    };
+  }
+
+  if (platform === "rrmj") {
+    const { title, items } = await resolveRrmjDanmaku(trimmed);
+    return {
+      ok: true,
+      platform: "rrmj",
+      title,
+      count: items.length,
+      items,
+    };
+  }
+
+  // Auto-detect when platform is not explicitly provided (e.g. URL query param ?danmaku=...)
   if (isBilibiliInput(trimmed)) {
     const { title, items } = await resolveBilibiliDanmaku(trimmed);
     return {
@@ -42,7 +74,7 @@ export async function resolveDanmakuFromInput(
 
   if (items.length === 0) {
     throw new Error(
-      "未从该链接中解析到弹幕；目前支持 B 站视频页链接、人人视频链接/ID 或标准 XML/JSON 弹幕直链",
+      "未从该链接中解析到弹幕；请确认选择正确的平台或使用本地 XML/JSON 文件",
     );
   }
 

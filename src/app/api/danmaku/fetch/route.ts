@@ -1,12 +1,20 @@
 import { NextRequest, NextResponse } from "next/server";
-import { resolveDanmakuFromInput } from "@/features/danmaku/resolvers";
+import {
+  resolveDanmakuFromInput,
+  type DanmakuPlatformHint,
+} from "@/features/danmaku/resolvers";
 import type { DanmakuFetchError } from "@/features/danmaku/types";
 
 export const runtime = "nodejs";
 
-async function handleFetch(rawInput: string) {
+function parsePlatformHint(raw: unknown): DanmakuPlatformHint | undefined {
+  if (raw === "bilibili" || raw === "rrmj") return raw;
+  return undefined;
+}
+
+async function handleFetch(rawInput: string, platform?: DanmakuPlatformHint) {
   try {
-    const result = await resolveDanmakuFromInput(rawInput);
+    const result = await resolveDanmakuFromInput(rawInput, platform);
     return NextResponse.json(result, {
       status: 200,
       headers: {
@@ -26,14 +34,21 @@ async function handleFetch(rawInput: string) {
 
 export async function GET(request: NextRequest) {
   const url = request.nextUrl.searchParams.get("url") ?? "";
-  return handleFetch(url);
+  const platform = parsePlatformHint(
+    request.nextUrl.searchParams.get("platform"),
+  );
+  return handleFetch(url, platform);
 }
 
 export async function POST(request: NextRequest) {
   try {
-    const body = (await request.json()) as { url?: unknown };
+    const body = (await request.json()) as {
+      url?: unknown;
+      platform?: unknown;
+    };
     const url = typeof body?.url === "string" ? body.url : "";
-    return handleFetch(url);
+    const platform = parsePlatformHint(body?.platform);
+    return handleFetch(url, platform);
   } catch {
     return NextResponse.json<DanmakuFetchError>(
       { ok: false, error: "请求体格式错误" },
