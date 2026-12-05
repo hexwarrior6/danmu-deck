@@ -27,7 +27,7 @@ export const metadata: Metadata = {
   description:
     "DanmuDeck · By Hex6 — 极简克制的本地视频与 HLS 直播弹幕放映台，支持粘贴 B 站 / 人人视频链接一键加载弹幕及本地 XML / JSON 弹幕文件。",
   icons: {
-    icon: "/favicon.png",
+    icon: [{ url: "/brand/signature.svg", type: "image/svg+xml" }],
   },
   ...(bingVerification
     ? {

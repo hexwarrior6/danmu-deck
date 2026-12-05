@@ -440,30 +440,300 @@ export function PlayerWorkspace() {
         </div>
       </header>
 
-      {/* Main workspace */}
-      <main className="mx-auto flex w-full max-w-[1600px] flex-1 flex-col gap-6 p-4 sm:p-6 lg:flex-row lg:items-start">
-        {/* Left: Player stage */}
-        <section className="flex min-w-0 flex-1 flex-col gap-3">
-          {/* Stage header metadata */}
-          <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[var(--border)] pb-2.5">
-            <div className="flex min-w-0 items-center gap-2.5">
-              <span className="h-2 w-2 shrink-0 bg-[var(--accent)]" />
-              <span className="truncate text-sm font-medium text-[var(--fg)]">
-                {videoSource ? videoSource.title : "等待加载视频源"}
-              </span>
-            </div>
+      {/* Main workspace: unified aligned deck */}
+      <main className="mx-auto flex w-full max-w-[1560px] flex-1 flex-col justify-center p-4 sm:p-6">
+        <div className="border border-[var(--border-strong)] bg-[var(--bg-elevated)]">
+          <div
+            className={`grid grid-cols-1 ${
+              panelOpen ? "lg:grid-cols-[minmax(0,1fr)_340px]" : ""
+            }`}
+          >
+            {/* Left: 16:9 video stage (top & bottom aligned with side panel) */}
+            <section className="relative isolate aspect-video w-full overflow-hidden bg-[#080B0C]">
+              {videoSource ? (
+                <DanmuPlayer
+                  source={videoSource}
+                  subtitle={subtitleTrack}
+                  danmakuList={danmakuList}
+                  theme={theme}
+                  onStatus={handlePlayerStatus}
+                />
+              ) : (
+                <div className="relative flex h-full w-full flex-col items-center justify-center p-6 text-center text-[#F7F5EF]">
+                  {/* Hex6 open-corner geometric accents */}
+                  <span className="pointer-events-none absolute top-4 left-4 h-4 w-4 border-t-2 border-l-2 border-[#FF6A2B]" />
+                  <span className="pointer-events-none absolute right-4 bottom-4 h-4 w-4 border-r-2 border-b-2 border-[#3A4652]" />
 
-            <div className="flex items-center gap-3 text-xs text-[var(--fg-subtle)]">
+                  <p className="font-display-en text-xs tracking-[0.2em] text-[#FF6A2B]">
+                    00 / READY TO PLAY
+                  </p>
+                  <h2 className="font-display-zh mt-2 text-2xl tracking-wide sm:text-3xl">
+                    拖入本地视频与弹幕，即刻观看
+                  </h2>
+                  <p className="mt-2 max-w-md text-xs leading-relaxed text-[#9AA5B1] sm:text-sm">
+                    本地视频与字幕全程在浏览器端播放，不上传服务器；弹幕支持直接粘贴
+                    B 站链接、人人视频单集 ID 或本地 XML / JSON 文件。
+                  </p>
+                  <div className="mt-6 flex flex-wrap items-center justify-center gap-3">
+                    <button
+                      type="button"
+                      onClick={() => videoInputRef.current?.click()}
+                      className="inline-flex items-center gap-2 bg-[#FF6A2B] px-5 py-2.5 text-sm font-medium text-[#080B0C] transition-colors hover:bg-[#ff7e47] cursor-pointer"
+                    >
+                      <FileVideo className="h-4 w-4" />
+                      <span>选择本地视频</span>
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => danmakuInputRef.current?.click()}
+                      className="inline-flex items-center gap-2 border border-[#3A4652] bg-transparent px-4 py-2.5 text-sm text-[#F7F5EF] transition-colors hover:border-[#F7F5EF] cursor-pointer"
+                    >
+                      <Upload className="h-4 w-4" />
+                      <span>选择 XML / JSON 弹幕</span>
+                    </button>
+                  </div>
+                </div>
+              )}
+
+              {/* Drag overlay */}
+              {isDragging ? (
+                <div className="pointer-events-none absolute inset-0 z-[200] flex flex-col items-center justify-center border-2 border-dashed border-[var(--accent)] bg-[#080B0C]/90 text-[#F7F5EF]">
+                  <p className="font-display-en text-xs tracking-[0.2em] text-[#FF6A2B]">
+                    DROP FILES
+                  </p>
+                  <p className="font-display-zh mt-2 text-xl">
+                    松开以加载视频、弹幕（XML/JSON）或字幕（SRT/VTT）
+                  </p>
+                </div>
+              ) : null}
+            </section>
+
+            {/* Right: Unified flush side panel */}
+            {panelOpen ? (
+              <aside className="flex flex-col divide-y divide-[var(--border)] border-t border-[var(--border)] bg-[var(--bg-elevated)] lg:border-t-0 lg:border-l">
+                {/* 01 / VIDEO SOURCE */}
+                <div className="flex flex-col gap-3 p-4">
+                  <div className="flex items-center justify-between">
+                    <span className="font-display-en text-xs tracking-widest text-[var(--accent)]">
+                      01 / VIDEO
+                    </span>
+                    <span className="text-[11px] text-[var(--fg-subtle)]">
+                      视频与字幕
+                    </span>
+                  </div>
+
+                  <button
+                    type="button"
+                    onClick={() => videoInputRef.current?.click()}
+                    className="flex w-full items-center justify-center gap-2 border border-[var(--border-strong)] bg-[var(--bg-subtle)] px-3 py-2 text-xs font-medium text-[var(--fg)] transition-colors hover:border-[var(--accent)] cursor-pointer"
+                  >
+                    <FileVideo className="h-3.5 w-3.5 text-[var(--accent)]" />
+                    <span>选择本地视频（MP4 / MKV / WebM）</span>
+                  </button>
+
+                  <form
+                    onSubmit={(e) => {
+                      e.preventDefault();
+                      loadLiveStream(liveUrlInput);
+                    }}
+                    className="flex gap-2"
+                  >
+                    <div className="relative flex-1">
+                      <Radio className="pointer-events-none absolute top-1/2 left-2.5 h-3.5 w-3.5 -translate-y-1/2 text-[var(--fg-subtle)]" />
+                      <input
+                        type="url"
+                        value={liveUrlInput}
+                        onChange={(e) => setLiveUrlInput(e.target.value)}
+                        placeholder="粘贴 m3u8 直播流地址"
+                        className="w-full border border-[var(--border)] bg-[var(--bg)] py-2 pr-2.5 pl-8 text-xs text-[var(--fg)] placeholder:text-[var(--fg-subtle)] focus:border-[var(--accent)] focus:outline-none"
+                      />
+                    </div>
+                    <button
+                      type="submit"
+                      className="shrink-0 border border-[var(--border-strong)] bg-[var(--bg-subtle)] px-3 py-2 text-xs font-medium text-[var(--fg)] transition-colors hover:border-[var(--accent)] hover:text-[var(--accent)] cursor-pointer"
+                    >
+                      加载
+                    </button>
+                  </form>
+
+                  <div className="flex items-center gap-2">
+                    <button
+                      type="button"
+                      onClick={() => subtitleInputRef.current?.click()}
+                      className="flex flex-1 items-center justify-center gap-1.5 border border-[var(--border)] bg-transparent px-2.5 py-1.5 text-xs text-[var(--fg-muted)] transition-colors hover:border-[var(--border-strong)] hover:text-[var(--fg)] cursor-pointer"
+                    >
+                      <Captions className="h-3.5 w-3.5" />
+                      <span className="truncate">
+                        {subtitleTrack
+                          ? `字幕：${subtitleTrack.name}`
+                          : "挂载本地字幕（.srt / .vtt）"}
+                      </span>
+                    </button>
+                    {subtitleTrack ? (
+                      <button
+                        type="button"
+                        onClick={handleClearSubtitle}
+                        aria-label="移除字幕"
+                        className="border border-[var(--border)] p-1.5 text-[var(--fg-muted)] transition-colors hover:border-[var(--danger)] hover:text-[var(--danger)] cursor-pointer"
+                      >
+                        <Trash2 className="h-3.5 w-3.5" />
+                      </button>
+                    ) : null}
+                  </div>
+                </div>
+
+                {/* 02 / DANMAKU */}
+                <div className="flex flex-1 flex-col justify-between gap-3 p-4">
+                  <div className="flex flex-col gap-3">
+                    <div className="flex items-center justify-between">
+                      <span className="font-display-en text-xs tracking-widest text-[var(--accent)]">
+                        02 / DANMAKU
+                      </span>
+                      <span className="text-[11px] text-[var(--fg-subtle)]">
+                        B站 / 人人视频 / 本地
+                      </span>
+                    </div>
+
+                    {/* Platform selector */}
+                    <div className="grid grid-cols-2 gap-1.5">
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setDanmakuPlatform("bilibili");
+                          setDanmakuUrlInput("");
+                        }}
+                        className={`border py-1.5 text-xs font-medium transition-colors cursor-pointer ${
+                          danmakuPlatform === "bilibili"
+                            ? "border-[var(--accent)] bg-[var(--accent)] text-[var(--accent-fg)]"
+                            : "border-[var(--border)] bg-[var(--bg)] text-[var(--fg-muted)] hover:border-[var(--border-strong)] hover:text-[var(--fg)]"
+                        }`}
+                      >
+                        哔哩哔哩
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setDanmakuPlatform("rrmj");
+                          setDanmakuUrlInput("");
+                        }}
+                        className={`border py-1.5 text-xs font-medium transition-colors cursor-pointer ${
+                          danmakuPlatform === "rrmj"
+                            ? "border-[var(--accent)] bg-[var(--accent)] text-[var(--accent-fg)]"
+                            : "border-[var(--border)] bg-[var(--bg)] text-[var(--fg-muted)] hover:border-[var(--border-strong)] hover:text-[var(--fg)]"
+                        }`}
+                      >
+                        人人视频
+                      </button>
+                    </div>
+
+                    <form
+                      onSubmit={(e) => {
+                        e.preventDefault();
+                        void fetchDanmakuByUrl(
+                          danmakuUrlInput,
+                          danmakuPlatform,
+                        );
+                      }}
+                      className="flex flex-col gap-2"
+                    >
+                      <div className="flex gap-2">
+                        <div className="relative flex-1">
+                          <Link2 className="pointer-events-none absolute top-1/2 left-2.5 h-3.5 w-3.5 -translate-y-1/2 text-[var(--fg-subtle)]" />
+                          <input
+                            id="danmaku-url-input"
+                            type="text"
+                            value={danmakuUrlInput}
+                            onChange={(e) =>
+                              setDanmakuUrlInput(e.target.value)
+                            }
+                            placeholder={
+                              danmakuPlatform === "bilibili"
+                                ? "粘贴 B站视频链接或 BV 号"
+                                : "输入单集弹幕数字 ID（如 331966）"
+                            }
+                            className="w-full border border-[var(--border)] bg-[var(--bg)] py-2 pr-2.5 pl-8 text-xs text-[var(--fg)] placeholder:text-[var(--fg-subtle)] focus:border-[var(--accent)] focus:outline-none"
+                          />
+                        </div>
+                        <button
+                          type="submit"
+                          disabled={isFetchingDanmaku}
+                          className="inline-flex shrink-0 items-center justify-center gap-1.5 bg-[var(--accent)] px-3.5 py-2 text-xs font-medium text-[var(--accent-fg)] transition-colors hover:bg-[var(--accent-hover)] disabled:opacity-50 cursor-pointer"
+                        >
+                          {isFetchingDanmaku ? (
+                            <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                          ) : null}
+                          <span>{isFetchingDanmaku ? "获取中" : "获取"}</span>
+                        </button>
+                      </div>
+
+                      {danmakuPlatform === "bilibili" ? (
+                        <p className="text-[11px] leading-relaxed text-[var(--fg-subtle)]">
+                          支持 B 站视频页链接（含分 P ?p=2）、b23.tv 短链或 BV 号。
+                        </p>
+                      ) : (
+                        <p className="text-[11px] leading-relaxed text-[var(--fg-subtle)]">
+                          粘贴提取出的单集数字 ID。
+                          <button
+                            type="button"
+                            onClick={() => setGuideOpen(true)}
+                            className="ml-1 text-[var(--accent)] underline underline-offset-2 hover:text-[var(--accent-hover)] cursor-pointer"
+                          >
+                            用书签一键提取 ID
+                          </button>
+                        </p>
+                      )}
+                    </form>
+                  </div>
+
+                  {/* Local file fallback anchored cleanly at panel bottom */}
+                  <div className="flex items-center gap-2 border-t border-[var(--border)] pt-3">
+                    <button
+                      type="button"
+                      onClick={() => danmakuInputRef.current?.click()}
+                      className="flex flex-1 items-center justify-center gap-1.5 border border-[var(--border-strong)] bg-[var(--bg-subtle)] px-3 py-2 text-xs text-[var(--fg)] transition-colors hover:border-[var(--accent)] cursor-pointer"
+                    >
+                      <Upload className="h-3.5 w-3.5 text-[var(--accent)]" />
+                      <span>选择本地 XML / JSON 弹幕</span>
+                    </button>
+                    {danmakuList.length > 0 ? (
+                      <button
+                        type="button"
+                        onClick={handleClearDanmaku}
+                        aria-label="清空弹幕"
+                        className="border border-[var(--border)] p-2 text-[var(--fg-muted)] transition-colors hover:border-[var(--danger)] hover:text-[var(--danger)] cursor-pointer"
+                      >
+                        <Trash2 className="h-3.5 w-3.5" />
+                      </button>
+                    ) : null}
+                  </div>
+                </div>
+              </aside>
+            ) : null}
+          </div>
+
+          {/* Unified bottom deck bar: media info + danmaku count + status */}
+          <footer className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 border-t border-[var(--border)] bg-[var(--bg)] px-4 py-2.5 text-xs">
+            <div className="flex min-w-0 flex-wrap items-center gap-x-3 gap-y-1">
+              <span className="inline-flex min-w-0 items-center gap-2">
+                <span className="h-2 w-2 shrink-0 bg-[var(--accent)]" />
+                <span className="max-w-[260px] truncate font-medium text-[var(--fg)] sm:max-w-[380px]">
+                  {videoSource ? videoSource.title : "等待加载视频源"}
+                </span>
+              </span>
+
               {danmakuMeta ? (
-                <span className="inline-flex items-center gap-1.5 border border-[var(--border)] px-2 py-0.5 text-[var(--fg-muted)]">
+                <span className="inline-flex items-center gap-1.5 text-[var(--fg-muted)]">
+                  <span className="text-[var(--border-strong)]">/</span>
                   <span className="font-display-en text-[10px] tracking-wider text-[var(--accent)]">
                     {danmakuMeta.platform}
                   </span>
                   <span>{danmakuList.length} 条弹幕</span>
                 </span>
               ) : null}
+
               {subtitleTrack ? (
-                <span className="inline-flex items-center gap-1 border border-[var(--border)] px-2 py-0.5 text-[var(--fg-muted)]">
+                <span className="inline-flex items-center gap-1 text-[var(--fg-muted)]">
+                  <span className="text-[var(--border-strong)]">/</span>
                   <Captions className="h-3 w-3 text-[var(--accent)]" />
                   <span className="max-w-[140px] truncate">
                     {subtitleTrack.name}
@@ -471,278 +741,16 @@ export function PlayerWorkspace() {
                 </span>
               ) : null}
             </div>
-          </div>
 
-          {/* 16:9 video frame */}
-          <div className="relative isolate aspect-video w-full overflow-hidden border border-[var(--border-strong)] bg-[#080B0C]">
-            {videoSource ? (
-              <DanmuPlayer
-                source={videoSource}
-                subtitle={subtitleTrack}
-                danmakuList={danmakuList}
-                theme={theme}
-                onStatus={handlePlayerStatus}
-              />
-            ) : (
-              <div className="relative flex h-full w-full flex-col items-center justify-center p-6 text-center text-[#F7F5EF]">
-                {/* Hex6 open-corner geometric accents */}
-                <span className="pointer-events-none absolute top-4 left-4 h-4 w-4 border-t-2 border-l-2 border-[#FF6A2B]" />
-                <span className="pointer-events-none absolute right-4 bottom-4 h-4 w-4 border-r-2 border-b-2 border-[#3A4652]" />
-
-                <p className="font-display-en text-xs tracking-[0.2em] text-[#FF6A2B]">
-                  00 / READY TO PLAY
-                </p>
-                <h2 className="font-display-zh mt-2 text-2xl tracking-wide sm:text-3xl">
-                  拖入本地视频与弹幕，即刻观看
-                </h2>
-                <p className="mt-2 max-w-md text-xs leading-relaxed text-[#9AA5B1] sm:text-sm">
-                  本地视频与字幕全程在浏览器端播放，不上传服务器；弹幕支持直接粘贴
-                  B 站 / 人人视频链接或本地 XML / JSON 文件。
-                </p>
-                <div className="mt-6 flex flex-wrap items-center justify-center gap-3">
-                  <button
-                    type="button"
-                    onClick={() => videoInputRef.current?.click()}
-                    className="inline-flex items-center gap-2 bg-[#FF6A2B] px-5 py-2.5 text-sm font-medium text-[#080B0C] transition-colors hover:bg-[#ff7e47] cursor-pointer"
-                  >
-                    <FileVideo className="h-4 w-4" />
-                    <span>选择本地视频</span>
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => danmakuInputRef.current?.click()}
-                    className="inline-flex items-center gap-2 border border-[#3A4652] bg-transparent px-4 py-2.5 text-sm text-[#F7F5EF] transition-colors hover:border-[#F7F5EF] cursor-pointer"
-                  >
-                    <Upload className="h-4 w-4" />
-                    <span>选择 XML / JSON 弹幕</span>
-                  </button>
-                </div>
-              </div>
-            )}
-
-            {/* Drag overlay */}
-            {isDragging ? (
-              <div className="pointer-events-none absolute inset-0 z-[200] flex flex-col items-center justify-center border-2 border-dashed border-[var(--accent)] bg-[#080B0C]/90 text-[#F7F5EF]">
-                <p className="font-display-en text-xs tracking-[0.2em] text-[#FF6A2B]">
-                  DROP FILES
-                </p>
-                <p className="font-display-zh mt-2 text-xl">
-                  松开以加载视频、弹幕（XML/JSON）或字幕（SRT/VTT）
-                </p>
-              </div>
-            ) : null}
-          </div>
-
-          {/* Status bar */}
-          <div className="flex items-center justify-between gap-3 border border-[var(--border)] bg-[var(--bg-elevated)] px-3 py-2.5">
-            <div className="flex min-w-0 items-center gap-2 text-xs">
-              <span className="font-display-en shrink-0 text-[11px] tracking-wider text-[var(--fg-subtle)]">
+            <div className="flex min-w-0 items-center gap-2">
+              <span className="font-display-en shrink-0 text-[10px] tracking-widest text-[var(--fg-subtle)]">
                 STATUS
               </span>
               <span className="h-3 w-px shrink-0 bg-[var(--border)]" />
               <p className={`truncate ${statusColorClass}`}>{status.text}</p>
             </div>
-          </div>
-        </section>
-
-        {/* Right: Control panel */}
-        {panelOpen ? (
-          <aside className="flex w-full shrink-0 flex-col gap-4 lg:w-[360px]">
-            {/* 01 / VIDEO SOURCE */}
-            <div className="border border-[var(--border)] bg-[var(--bg-elevated)] p-4">
-              <div className="mb-3 flex items-center justify-between border-b border-[var(--border)] pb-2">
-                <span className="font-display-en text-xs tracking-widest text-[var(--accent)]">
-                  01 / VIDEO SOURCE
-                </span>
-                <span className="text-[11px] text-[var(--fg-subtle)]">
-                  视频与字幕
-                </span>
-              </div>
-
-              <div className="flex flex-col gap-2.5">
-                <button
-                  type="button"
-                  onClick={() => videoInputRef.current?.click()}
-                  className="flex w-full items-center justify-center gap-2 border border-[var(--border-strong)] bg-[var(--bg-subtle)] px-3 py-2 text-xs font-medium text-[var(--fg)] transition-colors hover:border-[var(--accent)] cursor-pointer"
-                >
-                  <FileVideo className="h-3.5 w-3.5 text-[var(--accent)]" />
-                  <span>选择本地视频文件（MP4 / MKV / WebM）</span>
-                </button>
-
-                <form
-                  onSubmit={(e) => {
-                    e.preventDefault();
-                    loadLiveStream(liveUrlInput);
-                  }}
-                  className="flex gap-2"
-                >
-                  <div className="relative flex-1">
-                    <Radio className="pointer-events-none absolute top-1/2 left-2.5 h-3.5 w-3.5 -translate-y-1/2 text-[var(--fg-subtle)]" />
-                    <input
-                      type="url"
-                      value={liveUrlInput}
-                      onChange={(e) => setLiveUrlInput(e.target.value)}
-                      placeholder="粘贴 m3u8 直播流地址"
-                      className="w-full border border-[var(--border)] bg-[var(--bg)] py-2 pr-2.5 pl-8 text-xs text-[var(--fg)] placeholder:text-[var(--fg-subtle)] focus:border-[var(--accent)] focus:outline-none"
-                    />
-                  </div>
-                  <button
-                    type="submit"
-                    className="shrink-0 border border-[var(--border-strong)] bg-[var(--bg-subtle)] px-3 py-2 text-xs font-medium text-[var(--fg)] transition-colors hover:border-[var(--accent)] hover:text-[var(--accent)] cursor-pointer"
-                  >
-                    加载
-                  </button>
-                </form>
-
-                {/* Optional local subtitle */}
-                <div className="flex items-center gap-2 pt-1">
-                  <button
-                    type="button"
-                    onClick={() => subtitleInputRef.current?.click()}
-                    className="flex flex-1 items-center justify-center gap-1.5 border border-[var(--border)] bg-transparent px-2.5 py-1.5 text-xs text-[var(--fg-muted)] transition-colors hover:border-[var(--border-strong)] hover:text-[var(--fg)] cursor-pointer"
-                  >
-                    <Captions className="h-3.5 w-3.5" />
-                    <span className="truncate">
-                      {subtitleTrack
-                        ? `字幕：${subtitleTrack.name}`
-                        : "挂载本地字幕（.srt / .vtt）"}
-                    </span>
-                  </button>
-                  {subtitleTrack ? (
-                    <button
-                      type="button"
-                      onClick={handleClearSubtitle}
-                      aria-label="移除字幕"
-                      className="border border-[var(--border)] p-1.5 text-[var(--fg-muted)] transition-colors hover:border-[var(--danger)] hover:text-[var(--danger)] cursor-pointer"
-                    >
-                      <Trash2 className="h-3.5 w-3.5" />
-                    </button>
-                  ) : null}
-                </div>
-              </div>
-            </div>
-
-            {/* 02 / DANMAKU */}
-            <div className="border border-[var(--border)] bg-[var(--bg-elevated)] p-4">
-              <div className="mb-3 flex items-center justify-between border-b border-[var(--border)] pb-2">
-                <span className="font-display-en text-xs tracking-widest text-[var(--accent)]">
-                  02 / DANMAKU
-                </span>
-                <span className="text-[11px] text-[var(--fg-subtle)]">
-                  B站 / 人人视频 / 本地
-                </span>
-              </div>
-
-              <div className="flex flex-col gap-3">
-                {/* Platform selector */}
-                <div className="grid grid-cols-2 gap-1.5">
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setDanmakuPlatform("bilibili");
-                      setDanmakuUrlInput("");
-                    }}
-                    className={`border py-1.5 text-xs font-medium transition-colors cursor-pointer ${
-                      danmakuPlatform === "bilibili"
-                        ? "border-[var(--accent)] bg-[var(--accent)] text-[var(--accent-fg)]"
-                        : "border-[var(--border)] bg-[var(--bg)] text-[var(--fg-muted)] hover:border-[var(--border-strong)] hover:text-[var(--fg)]"
-                    }`}
-                  >
-                    哔哩哔哩
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setDanmakuPlatform("rrmj");
-                      setDanmakuUrlInput("");
-                    }}
-                    className={`border py-1.5 text-xs font-medium transition-colors cursor-pointer ${
-                      danmakuPlatform === "rrmj"
-                        ? "border-[var(--accent)] bg-[var(--accent)] text-[var(--accent-fg)]"
-                        : "border-[var(--border)] bg-[var(--bg)] text-[var(--fg-muted)] hover:border-[var(--border-strong)] hover:text-[var(--fg)]"
-                    }`}
-                  >
-                    人人视频
-                  </button>
-                </div>
-
-                <form
-                  onSubmit={(e) => {
-                    e.preventDefault();
-                    void fetchDanmakuByUrl(danmakuUrlInput, danmakuPlatform);
-                  }}
-                  className="flex flex-col gap-2"
-                >
-                  <div className="flex gap-2">
-                    <div className="relative flex-1">
-                      <Link2 className="pointer-events-none absolute top-1/2 left-2.5 h-3.5 w-3.5 -translate-y-1/2 text-[var(--fg-subtle)]" />
-                      <input
-                        id="danmaku-url-input"
-                        type="text"
-                        value={danmakuUrlInput}
-                        onChange={(e) => setDanmakuUrlInput(e.target.value)}
-                        placeholder={
-                          danmakuPlatform === "bilibili"
-                            ? "粘贴 B站视频链接或 BV 号"
-                            : "输入单集弹幕数字 ID（如 331966）"
-                        }
-                        className="w-full border border-[var(--border)] bg-[var(--bg)] py-2 pr-2.5 pl-8 text-xs text-[var(--fg)] placeholder:text-[var(--fg-subtle)] focus:border-[var(--accent)] focus:outline-none"
-                      />
-                    </div>
-                    <button
-                      type="submit"
-                      disabled={isFetchingDanmaku}
-                      className="inline-flex shrink-0 items-center justify-center gap-1.5 bg-[var(--accent)] px-3.5 py-2 text-xs font-medium text-[var(--accent-fg)] transition-colors hover:bg-[var(--accent-hover)] disabled:opacity-50 cursor-pointer"
-                    >
-                      {isFetchingDanmaku ? (
-                        <Loader2 className="h-3.5 w-3.5 animate-spin" />
-                      ) : null}
-                      <span>{isFetchingDanmaku ? "获取中" : "获取"}</span>
-                    </button>
-                  </div>
-
-                  {danmakuPlatform === "bilibili" ? (
-                    <p className="text-[11px] leading-relaxed text-[var(--fg-subtle)]">
-                      支持 B 站视频页链接（含分 P `?p=2`）、`b23.tv` 短链或直接粘贴 BV 号。
-                    </p>
-                  ) : (
-                    <p className="text-[11px] leading-relaxed text-[var(--fg-subtle)]">
-                      请粘贴提取出的单集数字 ID。
-                      <button
-                        type="button"
-                        onClick={() => setGuideOpen(true)}
-                        className="ml-1 text-[var(--accent)] underline underline-offset-2 hover:text-[var(--accent-hover)] cursor-pointer"
-                      >
-                        用书签一键提取 ID
-                      </button>
-                    </p>
-                  )}
-                </form>
-
-                <div className="flex items-center gap-2 border-t border-[var(--border)] pt-3">
-                  <button
-                    type="button"
-                    onClick={() => danmakuInputRef.current?.click()}
-                    className="flex flex-1 items-center justify-center gap-1.5 border border-[var(--border-strong)] bg-[var(--bg-subtle)] px-3 py-2 text-xs text-[var(--fg)] transition-colors hover:border-[var(--accent)] cursor-pointer"
-                  >
-                    <Upload className="h-3.5 w-3.5 text-[var(--accent)]" />
-                    <span>选择本地 XML / JSON 弹幕文件</span>
-                  </button>
-                  {danmakuList.length > 0 ? (
-                    <button
-                      type="button"
-                      onClick={handleClearDanmaku}
-                      aria-label="清空弹幕"
-                      className="border border-[var(--border)] p-2 text-[var(--fg-muted)] transition-colors hover:border-[var(--danger)] hover:text-[var(--danger)] cursor-pointer"
-                    >
-                      <Trash2 className="h-3.5 w-3.5" />
-                    </button>
-                  ) : null}
-                </div>
-              </div>
-            </div>
-          </aside>
-        ) : null}
+          </footer>
+        </div>
       </main>
 
       {/* Hidden native file inputs */}
