@@ -375,7 +375,7 @@ export function PlayerWorkspace() {
 
   return (
     <div
-      className="flex min-h-screen flex-col bg-[var(--bg)] text-[var(--fg)]"
+      className="flex min-h-dvh flex-col bg-[var(--bg)] text-[var(--fg)] lg:h-dvh lg:overflow-hidden"
       onDragEnter={onDragEnter}
       onDragOver={onDragOver}
       onDragLeave={onDragLeave}
@@ -440,16 +440,16 @@ export function PlayerWorkspace() {
         </div>
       </header>
 
-      {/* Main workspace: unified aligned deck */}
-      <main className="mx-auto flex w-full max-w-[1560px] flex-1 flex-col justify-center p-4 sm:p-6">
-        <div className="border border-[var(--border-strong)] bg-[var(--bg-elevated)]">
+      {/* Main workspace: unified aligned deck (fits single viewport on desktop) */}
+      <main className="mx-auto flex w-full max-w-[1560px] min-h-0 flex-1 flex-col justify-center p-3 sm:p-4 lg:p-5">
+        <div className="flex flex-col border border-[var(--border-strong)] bg-[var(--bg-elevated)] lg:h-full lg:min-h-0">
           <div
-            className={`grid grid-cols-1 ${
+            className={`grid grid-cols-1 lg:min-h-0 lg:flex-1 ${
               panelOpen ? "lg:grid-cols-[minmax(0,1fr)_340px]" : ""
             }`}
           >
-            {/* Left: 16:9 video stage (top & bottom aligned with side panel) */}
-            <section className="relative isolate aspect-video w-full overflow-hidden bg-[#080B0C]">
+            {/* Left: Video stage (16:9 on mobile, fills remaining viewport height on desktop) */}
+            <section className="relative isolate aspect-video w-full overflow-hidden bg-[#080B0C] lg:aspect-auto lg:h-full lg:min-h-0">
               {videoSource ? (
                 <DanmuPlayer
                   source={videoSource}
@@ -510,7 +510,7 @@ export function PlayerWorkspace() {
 
             {/* Right: Unified flush side panel */}
             {panelOpen ? (
-              <aside className="flex flex-col divide-y divide-[var(--border)] border-t border-[var(--border)] bg-[var(--bg-elevated)] lg:border-t-0 lg:border-l">
+              <aside className="flex flex-col divide-y divide-[var(--border)] border-t border-[var(--border)] bg-[var(--bg-elevated)] lg:h-full lg:min-h-0 lg:overflow-y-auto lg:border-t-0 lg:border-l">
                 {/* 01 / VIDEO SOURCE */}
                 <div className="flex flex-col gap-3 p-4">
                   <div className="flex items-center justify-between">
