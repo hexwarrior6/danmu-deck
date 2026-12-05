@@ -23,7 +23,7 @@ const bingVerification = process.env.NEXT_PUBLIC_BING_VERIFICATION;
 const clarityId = process.env.NEXT_PUBLIC_CLARITY_ID;
 
 export const metadata: Metadata = {
-  metadataBase: new URL("https://danmu-deck.hexwarrior6.top"),
+  metadataBase: new URL("https://dm-deck.hexwarrior6.top"),
   title: "DanmuDeck · By Hex6",
   description:
     "DanmuDeck · By Hex6 — 极简克制的本地视频与 HLS 直播弹幕放映台，支持粘贴 B 站 / 人人视频链接一键加载弹幕及本地 XML / JSON 弹幕文件。",

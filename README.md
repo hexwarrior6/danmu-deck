@@ -11,7 +11,7 @@
   </p>
 
   <p>
-    <a href="https://danmu-deck.hexwarrior6.top"><img src="https://img.shields.io/badge/Live%20Demo-danmu--deck.hexwarrior6.top-FF6A2B?style=flat-square" alt="Live Demo" /></a>
+    <a href="https://dm-deck.hexwarrior6.top"><img src="https://img.shields.io/badge/Live%20Demo-dm--deck.hexwarrior6.top-FF6A2B?style=flat-square" alt="Live Demo" /></a>
     <a href="LICENSE"><img src="https://img.shields.io/badge/License-GPL--2.0-080B0C?style=flat-square" alt="License" /></a>
     <a href="https://nextjs.org/"><img src="https://img.shields.io/badge/Next.js-15-080B0C?style=flat-square&logo=next.js&logoColor=white" alt="Next.js 15" /></a>
     <a href="https://react.dev/"><img src="https://img.shields.io/badge/React-19-20232A?style=flat-square&logo=react&logoColor=61DAFB" alt="React 19" /></a>
@@ -21,7 +21,7 @@
   </p>
 
   <p>
-    <a href="https://danmu-deck.hexwarrior6.top">在线体验</a> ·
+    <a href="https://dm-deck.hexwarrior6.top">在线体验</a> ·
     <a href="#-界面预览">界面预览</a> ·
     <a href="#-核心特性">核心特性</a> ·
     <a href="#-使用指南">使用指南</a> ·
@@ -82,7 +82,7 @@
 ### URL 参数直达
 
 ```text
-https://danmu-deck.hexwarrior6.top/?stream=<m3u8直播流URL>&danmaku=<B站视频链接或弹幕ID>
+https://dm-deck.hexwarrior6.top/?stream=<m3u8直播流URL>&danmaku=<B站视频链接或弹幕ID>
 ```
 
 ---
