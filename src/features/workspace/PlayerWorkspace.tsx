@@ -10,6 +10,7 @@ import {
 } from "react";
 import dynamic from "next/dynamic";
 import {
+  BookOpen,
   Captions,
   Eye,
   EyeOff,
@@ -26,6 +27,7 @@ import {
 } from "lucide-react";
 import { Hex6Wordmark } from "@/components/brand/Hex6Wordmark";
 import { ThemeToggle } from "@/components/brand/ThemeToggle";
+import { GuideModal } from "@/components/ui/GuideModal";
 import { normalizeDanmakuText } from "@/features/danmaku/normalize";
 import {
   DEFAULT_DANMAKU_SETTINGS,
@@ -63,6 +65,7 @@ interface StatusState {
 export function PlayerWorkspace() {
   const [theme, setTheme] = useState<"dark" | "light">("dark");
   const [panelOpen, setPanelOpen] = useState(true);
+  const [guideOpen, setGuideOpen] = useState(false);
   const [isDragging, setIsDragging] = useState(false);
 
   const [videoSource, setVideoSource] = useState<VideoSource | null>(null);
@@ -403,6 +406,15 @@ export function PlayerWorkspace() {
           </div>
 
           <div className="flex items-center gap-2">
+            <button
+              type="button"
+              onClick={() => setGuideOpen(true)}
+              className="inline-flex items-center gap-1.5 border border-[var(--border)] bg-[var(--bg-elevated)] px-3 py-1.5 text-xs text-[var(--fg-muted)] transition-colors hover:border-[var(--accent)] hover:text-[var(--fg)] cursor-pointer"
+            >
+              <BookOpen className="h-3.5 w-3.5 text-[var(--accent)]" />
+              <span>说明</span>
+            </button>
+
             <a
               href="https://github.com/hexwarrior6/DanMuWebPlayer"
               target="_blank"
@@ -899,6 +911,8 @@ export function PlayerWorkspace() {
           e.target.value = "";
         }}
       />
+
+      <GuideModal open={guideOpen} onClose={() => setGuideOpen(false)} />
     </div>
   );
 }
