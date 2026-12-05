@@ -1,0 +1,80 @@
+import type { Metadata } from "next";
+import localFont from "next/font/local";
+import Script from "next/script";
+import "./globals.css";
+
+const smileySans = localFont({
+  src: "../assets/fonts/SmileySans-Oblique.woff2",
+  weight: "400",
+  style: "normal",
+  variable: "--font-smiley-sans",
+  display: "swap",
+});
+
+const hex6Sans = localFont({
+  src: "../assets/fonts/Hex6Sans-Regular.woff2",
+  weight: "400",
+  style: "normal",
+  variable: "--font-hex6-sans",
+  display: "swap",
+});
+
+const bingVerification = process.env.NEXT_PUBLIC_BING_VERIFICATION;
+const clarityId = process.env.NEXT_PUBLIC_CLARITY_ID;
+
+export const metadata: Metadata = {
+  title: "DanMuWebPlayer · Hex6 本地弹幕播放器",
+  description:
+    "极简克制的本地视频与 HLS 直播弹幕播放器，支持粘贴 B 站 / 人人视频链接一键加载弹幕及本地 XML / JSON 弹幕文件。",
+  icons: {
+    icon: "/favicon.png",
+  },
+  ...(bingVerification
+    ? {
+        verification: {
+          other: {
+            "msvalidate.01": bingVerification,
+          },
+        },
+      }
+    : {}),
+};
+
+const themeInitScript = `
+(function() {
+  try {
+    var saved = localStorage.getItem('hex6-danmu-theme');
+    var theme = saved === 'light' ? 'light' : 'dark';
+    document.documentElement.setAttribute('data-theme', theme);
+  } catch (e) {
+    document.documentElement.setAttribute('data-theme', 'dark');
+  }
+})();
+`;
+
+export default function RootLayout({
+  children,
+}: Readonly<{
+  children: React.ReactNode;
+}>) {
+  return (
+    <html
+      lang="zh-CN"
+      data-theme="dark"
+      suppressHydrationWarning
+      className={`${smileySans.variable} ${hex6Sans.variable}`}
+    >
+      <head>
+        <script dangerouslySetInnerHTML={{ __html: themeInitScript }} />
+      </head>
+      <body className="min-h-screen antialiased selection:bg-[var(--accent)] selection:text-[var(--accent-fg)]">
+        {children}
+        {clarityId ? (
+          <Script id="ms-clarity" strategy="afterInteractive">
+            {`(function(c,l,a,r,i,t,y){c[a]=c[a]||function(){(c[a].q=c[a].q||[]).push(arguments)};t=l.createElement(r);t.async=1;t.src="https://www.clarity.ms/tag/"+i;y=l.getElementsByTagName(r)[0];y.parentNode.insertBefore(t,y);})(window,document,"clarity","script","${clarityId}");`}
+          </Script>
+        ) : null}
+      </body>
+    </html>
+  );
+}
