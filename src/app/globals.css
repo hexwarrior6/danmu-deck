@@ -23,9 +23,11 @@
   --success: #3dd68c;
 
   --font-system: system-ui, -apple-system, "PingFang SC", "Microsoft YaHei", sans-serif;
+  color-scheme: dark;
 }
 
 [data-theme="light"] {
+  color-scheme: light;
   --bg: #f7f5ef;
   --bg-elevated: #ffffff;
   --bg-subtle: #edeae0;
@@ -95,6 +97,29 @@ input[type="range"].hex6-range::-moz-range-thumb {
   background: var(--accent);
   border: 1.5px solid var(--bg);
   cursor: pointer;
+}
+
+/* Subtle Hex6-styled scrollbars (dark & light theme aware) */
+* {
+  scrollbar-width: thin;
+  scrollbar-color: var(--border-strong) transparent;
+}
+
+*::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+
+*::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+*::-webkit-scrollbar-thumb {
+  background-color: var(--border-strong);
+}
+
+*::-webkit-scrollbar-thumb:hover {
+  background-color: var(--accent);
 }
 
 /* Respect reduced motion */
