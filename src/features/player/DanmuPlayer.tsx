@@ -8,7 +8,6 @@ import artplayerPluginDanmuku, {
 import Hls from "hls.js";
 import type {
   DanmakuItem,
-  DanmakuSettings,
   SubtitleTrack,
   VideoSource,
 } from "@/features/danmaku/types";
@@ -17,32 +16,16 @@ interface DanmuPlayerProps {
   source: VideoSource | null;
   subtitle: SubtitleTrack | null;
   danmakuList: DanmakuItem[];
-  settings: DanmakuSettings;
   theme: "dark" | "light";
   onStatus?: (message: string) => void;
-  onEmitReady?: (emitFn: ((text: string, color?: string) => void) | null) => void;
-}
-
-function speedRateToDuration(rate: number): number {
-  const clamped = Math.max(0.5, Math.min(2.0, rate));
-  // ArtPlayer danmuku speed is duration in seconds [1..10], lower = faster
-  const duration = Math.round((7 / clamped) * 10) / 10;
-  return Math.max(2, Math.min(10, duration));
-}
-
-function areaToBottomMargin(areaPercent: number): `${number}%` {
-  const bottom = Math.max(0, Math.min(75, 100 - areaPercent));
-  return `${bottom}%`;
 }
 
 export function DanmuPlayer({
   source,
   subtitle,
   danmakuList,
-  settings,
   theme,
   onStatus,
-  onEmitReady,
 }: DanmuPlayerProps) {
   const containerRef = useRef<HTMLDivElement | null>(null);
   const artRef = useRef<Artplayer | null>(null);
@@ -50,32 +33,21 @@ export function DanmuPlayer({
   const danmukuRef = useRef<DanmukuPluginResult | null>(null);
 
   const initialDanmakuRef = useRef(danmakuList);
-  const initialSettingsRef = useRef(settings);
   const onStatusRef = useRef(onStatus);
-  const onEmitReadyRef = useRef(onEmitReady);
 
   useEffect(() => {
     initialDanmakuRef.current = danmakuList;
   }, [danmakuList]);
 
   useEffect(() => {
-    initialSettingsRef.current = settings;
-  }, [settings]);
-
-  useEffect(() => {
     onStatusRef.current = onStatus;
   }, [onStatus]);
-
-  useEffect(() => {
-    onEmitReadyRef.current = onEmitReady;
-  }, [onEmitReady]);
 
   // Mount / recreate ArtPlayer when video source changes
   useEffect(() => {
     const container = containerRef.current;
     if (!container || !source) return;
 
-    const currentSettings = initialSettingsRef.current;
     const currentDanmaku = initialDanmakuRef.current;
 
     const art = new Artplayer({
@@ -127,13 +99,13 @@ export function DanmuPlayer({
       plugins: [
         artplayerPluginDanmuku({
           danmuku: currentDanmaku,
-          speed: speedRateToDuration(currentSettings.speedRate),
-          opacity: currentSettings.opacity,
-          fontSize: currentSettings.fontSize,
-          margin: [10, areaToBottomMargin(currentSettings.areaPercent)],
-          antiOverlap: currentSettings.antiOverlap,
+          speed: 7,
+          opacity: 0.9,
+          fontSize: 22,
+          margin: [10, "25%"],
+          antiOverlap: true,
           synchronousPlayback: true,
-          visible: currentSettings.visible,
+          visible: true,
           emitter: true,
           heatmap: false,
           theme,
@@ -142,24 +114,13 @@ export function DanmuPlayer({
     });
 
     artRef.current = art;
-    const plugin = (art.plugins as unknown as {
-      artplayerPluginDanmuku?: DanmukuPluginResult;
-    }).artplayerPluginDanmuku;
+    const plugin = (
+      art.plugins as unknown as {
+        artplayerPluginDanmuku?: DanmukuPluginResult;
+      }
+    ).artplayerPluginDanmuku;
 
     danmukuRef.current = plugin ?? null;
-
-    if (plugin) {
-      onEmitReadyRef.current?.((text: string, color = "#F7F5EF") => {
-        const trimmed = text.trim();
-        if (!trimmed) return;
-        plugin.emit({
-          text: trimmed,
-          color,
-          mode: 0,
-          border: true,
-        });
-      });
-    }
 
     art.on("ready", () => {
       onStatusRef.current?.(
@@ -170,7 +131,6 @@ export function DanmuPlayer({
     });
 
     return () => {
-      onEmitReadyRef.current?.(null);
       danmukuRef.current = null;
       if (hlsRef.current) {
         hlsRef.current.destroy();
@@ -183,34 +143,12 @@ export function DanmuPlayer({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [source]);
 
-  // Hot-swap danmaku list without recreating player
+  // Hot-swap danmaku list without recreating player or resetting built-in settings
   useEffect(() => {
     const plugin = danmukuRef.current;
     if (!plugin) return;
     void plugin.load(danmakuList);
   }, [danmakuList]);
-
-  // Live update danmaku settings
-  useEffect(() => {
-    const plugin = danmukuRef.current;
-    if (!plugin) return;
-
-    if (settings.visible) {
-      plugin.show();
-    } else {
-      plugin.hide();
-    }
-
-    plugin.config({
-      danmuku: danmakuList,
-      speed: speedRateToDuration(settings.speedRate),
-      opacity: settings.opacity,
-      fontSize: settings.fontSize,
-      margin: [10, areaToBottomMargin(settings.areaPercent)],
-      antiOverlap: settings.antiOverlap,
-      visible: settings.visible,
-    });
-  }, [settings, danmakuList]);
 
   // Live update subtitle track
   useEffect(() => {

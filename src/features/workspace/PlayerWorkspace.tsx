@@ -12,8 +12,6 @@ import dynamic from "next/dynamic";
 import {
   BookOpen,
   Captions,
-  Eye,
-  EyeOff,
   FileVideo,
   Github,
   Link2,
@@ -21,7 +19,6 @@ import {
   PanelRightClose,
   PanelRightOpen,
   Radio,
-  Send,
   Trash2,
   Upload,
 } from "lucide-react";
@@ -30,11 +27,9 @@ import { ThemeToggle } from "@/components/brand/ThemeToggle";
 import { GuideModal } from "@/components/ui/GuideModal";
 import { normalizeDanmakuText } from "@/features/danmaku/normalize";
 import {
-  DEFAULT_DANMAKU_SETTINGS,
   type DanmakuFetchError,
   type DanmakuFetchResponse,
   type DanmakuItem,
-  type DanmakuSettings,
   type SubtitleTrack,
   type VideoSource,
 } from "@/features/danmaku/types";
@@ -51,9 +46,7 @@ const DanmuPlayer = dynamic(
   },
 );
 
-const SETTINGS_STORAGE_KEY = "danmudeck-settings-v1";
 const THEME_STORAGE_KEY = "danmudeck-theme";
-const AREA_PRESETS = [25, 50, 75, 100] as const;
 
 type StatusTone = "neutral" | "success" | "error";
 
@@ -76,20 +69,12 @@ export function PlayerWorkspace() {
     platform?: string;
   } | null>(null);
 
-  const [settings, setSettings] = useState<DanmakuSettings>(
-    DEFAULT_DANMAKU_SETTINGS,
-  );
   const [liveUrlInput, setLiveUrlInput] = useState("");
   const [danmakuPlatform, setDanmakuPlatform] = useState<"bilibili" | "rrmj">(
     "bilibili",
   );
   const [danmakuUrlInput, setDanmakuUrlInput] = useState("");
   const [isFetchingDanmaku, setIsFetchingDanmaku] = useState(false);
-
-  const [quickDanmakuText, setQuickDanmakuText] = useState("");
-  const emitDanmakuRef = useRef<((text: string, color?: string) => void) | null>(
-    null,
-  );
 
   const [status, setStatus] = useState<StatusState>({
     text: "选择本地视频、拖入文件，或输入 m3u8 直播流开始播放",
@@ -98,11 +83,12 @@ export function PlayerWorkspace() {
 
   const videoObjectUrlRef = useRef<string | null>(null);
   const subtitleObjectUrlRef = useRef<string | null>(null);
+  const dragCounterRef = useRef(0);
   const videoInputRef = useRef<HTMLInputElement | null>(null);
   const danmakuInputRef = useRef<HTMLInputElement | null>(null);
   const subtitleInputRef = useRef<HTMLInputElement | null>(null);
 
-  // Restore saved theme & danmaku settings on mount
+  // Restore saved theme on mount
   useEffect(() => {
     try {
       const savedTheme = localStorage.getItem(THEME_STORAGE_KEY);
@@ -110,24 +96,10 @@ export function PlayerWorkspace() {
         setTheme(savedTheme);
         document.documentElement.setAttribute("data-theme", savedTheme);
       }
-      const savedSettings = localStorage.getItem(SETTINGS_STORAGE_KEY);
-      if (savedSettings) {
-        const parsed = JSON.parse(savedSettings) as Partial<DanmakuSettings>;
-        setSettings((prev) => ({ ...prev, ...parsed }));
-      }
     } catch {
       // ignore storage errors
     }
   }, []);
-
-  // Persist danmaku settings
-  useEffect(() => {
-    try {
-      localStorage.setItem(SETTINGS_STORAGE_KEY, JSON.stringify(settings));
-    } catch {
-      // ignore
-    }
-  }, [settings]);
 
   // Revoke object URLs on unmount
   useEffect(() => {
@@ -328,13 +300,26 @@ export function PlayerWorkspace() {
     [loadLocalDanmakuFile, loadLocalSubtitleFile, loadLocalVideoFile],
   );
 
-  const onDragOver = useCallback((e: DragEvent) => {
+  const isFileDrag = (e: DragEvent) =>
+    Array.from(e.dataTransfer?.types ?? []).includes("Files");
+
+  const onDragEnter = useCallback((e: DragEvent) => {
+    if (!isFileDrag(e)) return;
     e.preventDefault();
+    dragCounterRef.current += 1;
     setIsDragging(true);
   }, []);
 
+  const onDragOver = useCallback((e: DragEvent) => {
+    if (!isFileDrag(e)) return;
+    e.preventDefault();
+  }, []);
+
   const onDragLeave = useCallback((e: DragEvent) => {
-    if (e.currentTarget === e.target) {
+    if (!isFileDrag(e)) return;
+    dragCounterRef.current = Math.max(0, dragCounterRef.current - 1);
+    if (dragCounterRef.current === 0 || e.relatedTarget === null) {
+      dragCounterRef.current = 0;
       setIsDragging(false);
     }
   }, []);
@@ -342,22 +327,26 @@ export function PlayerWorkspace() {
   const onDrop = useCallback(
     (e: DragEvent) => {
       e.preventDefault();
+      dragCounterRef.current = 0;
       setIsDragging(false);
       handleFilesDrop(e.dataTransfer.files);
     },
     [handleFilesDrop],
   );
 
-  const handleQuickSend = useCallback(() => {
-    const trimmed = quickDanmakuText.trim();
-    if (!trimmed) return;
-    if (!emitDanmakuRef.current) {
-      setStatus({ text: "请先加载视频后再发送弹幕", tone: "error" });
-      return;
-    }
-    emitDanmakuRef.current(trimmed, "#F7F5EF");
-    setQuickDanmakuText("");
-  }, [quickDanmakuText]);
+  // Reset drag overlay if user cancels drag outside window or presses Esc
+  useEffect(() => {
+    const resetDrag = () => {
+      dragCounterRef.current = 0;
+      setIsDragging(false);
+    };
+    window.addEventListener("dragend", resetDrag);
+    window.addEventListener("blur", resetDrag);
+    return () => {
+      window.removeEventListener("dragend", resetDrag);
+      window.removeEventListener("blur", resetDrag);
+    };
+  }, []);
 
   const handleClearDanmaku = useCallback(() => {
     setDanmakuList([]);
@@ -378,13 +367,6 @@ export function PlayerWorkspace() {
     setStatus({ text: message, tone: "neutral" });
   }, []);
 
-  const handleEmitReady = useCallback(
-    (fn: ((text: string, color?: string) => void) | null) => {
-      emitDanmakuRef.current = fn;
-    },
-    [],
-  );
-
   const statusColorClass = useMemo(() => {
     if (status.tone === "error") return "text-[var(--danger)]";
     if (status.tone === "success") return "text-[var(--success)]";
@@ -394,6 +376,7 @@ export function PlayerWorkspace() {
   return (
     <div
       className="flex min-h-screen flex-col bg-[var(--bg)] text-[var(--fg)]"
+      onDragEnter={onDragEnter}
       onDragOver={onDragOver}
       onDragLeave={onDragLeave}
       onDrop={onDrop}
@@ -491,16 +474,14 @@ export function PlayerWorkspace() {
           </div>
 
           {/* 16:9 video frame */}
-          <div className="relative aspect-video w-full overflow-hidden border border-[var(--border-strong)] bg-[#080B0C]">
+          <div className="relative isolate aspect-video w-full overflow-hidden border border-[var(--border-strong)] bg-[#080B0C]">
             {videoSource ? (
               <DanmuPlayer
                 source={videoSource}
                 subtitle={subtitleTrack}
                 danmakuList={danmakuList}
-                settings={settings}
                 theme={theme}
                 onStatus={handlePlayerStatus}
-                onEmitReady={handleEmitReady}
               />
             ) : (
               <div className="relative flex h-full w-full flex-col items-center justify-center p-6 text-center text-[#F7F5EF]">
@@ -541,7 +522,7 @@ export function PlayerWorkspace() {
 
             {/* Drag overlay */}
             {isDragging ? (
-              <div className="pointer-events-none absolute inset-0 z-20 flex flex-col items-center justify-center border-2 border-dashed border-[var(--accent)] bg-[#080B0C]/90 text-[#F7F5EF]">
+              <div className="pointer-events-none absolute inset-0 z-[200] flex flex-col items-center justify-center border-2 border-dashed border-[var(--accent)] bg-[#080B0C]/90 text-[#F7F5EF]">
                 <p className="font-display-en text-xs tracking-[0.2em] text-[#FF6A2B]">
                   DROP FILES
                 </p>
@@ -552,8 +533,8 @@ export function PlayerWorkspace() {
             ) : null}
           </div>
 
-          {/* Status + quick local danmaku sender */}
-          <div className="flex flex-col gap-3 border border-[var(--border)] bg-[var(--bg-elevated)] p-3 sm:flex-row sm:items-center sm:justify-between">
+          {/* Status bar */}
+          <div className="flex items-center justify-between gap-3 border border-[var(--border)] bg-[var(--bg-elevated)] px-3 py-2.5">
             <div className="flex min-w-0 items-center gap-2 text-xs">
               <span className="font-display-en shrink-0 text-[11px] tracking-wider text-[var(--fg-subtle)]">
                 STATUS
@@ -561,31 +542,6 @@ export function PlayerWorkspace() {
               <span className="h-3 w-px shrink-0 bg-[var(--border)]" />
               <p className={`truncate ${statusColorClass}`}>{status.text}</p>
             </div>
-
-            <form
-              onSubmit={(e) => {
-                e.preventDefault();
-                handleQuickSend();
-              }}
-              className="flex shrink-0 items-center gap-2"
-            >
-              <input
-                type="text"
-                value={quickDanmakuText}
-                onChange={(e) => setQuickDanmakuText(e.target.value)}
-                placeholder="发一条本地弹幕..."
-                disabled={!videoSource}
-                className="w-full border border-[var(--border)] bg-[var(--bg)] px-2.5 py-1.5 text-xs text-[var(--fg)] placeholder:text-[var(--fg-subtle)] focus:border-[var(--accent)] focus:outline-none disabled:opacity-50 sm:w-56"
-              />
-              <button
-                type="submit"
-                disabled={!videoSource || !quickDanmakuText.trim()}
-                className="inline-flex items-center gap-1.5 bg-[var(--accent)] px-3 py-1.5 text-xs font-medium text-[var(--accent-fg)] transition-colors hover:bg-[var(--accent-hover)] disabled:opacity-40 cursor-pointer"
-              >
-                <Send className="h-3 w-3" />
-                <span>发送</span>
-              </button>
-            </form>
           </div>
         </section>
 
@@ -783,147 +739,6 @@ export function PlayerWorkspace() {
                     </button>
                   ) : null}
                 </div>
-              </div>
-            </div>
-
-            {/* 03 / CONTROLS */}
-            <div className="border border-[var(--border)] bg-[var(--bg-elevated)] p-4">
-              <div className="mb-3 flex items-center justify-between border-b border-[var(--border)] pb-2">
-                <span className="font-display-en text-xs tracking-widest text-[var(--accent)]">
-                  03 / CONTROLS
-                </span>
-                <button
-                  type="button"
-                  onClick={() =>
-                    setSettings((s) => ({ ...s, visible: !s.visible }))
-                  }
-                  className="inline-flex items-center gap-1.5 text-xs text-[var(--fg-muted)] transition-colors hover:text-[var(--fg)] cursor-pointer"
-                >
-                  {settings.visible ? (
-                    <Eye className="h-3.5 w-3.5 text-[var(--accent)]" />
-                  ) : (
-                    <EyeOff className="h-3.5 w-3.5" />
-                  )}
-                  <span>{settings.visible ? "弹幕已开" : "弹幕已关"}</span>
-                </button>
-              </div>
-
-              <div className="flex flex-col gap-4">
-                {/* Speed */}
-                <div className="flex flex-col gap-1.5">
-                  <div className="flex items-center justify-between text-xs">
-                    <span className="text-[var(--fg-muted)]">弹幕速度</span>
-                    <span className="font-display-en text-[var(--accent)]">
-                      {settings.speedRate.toFixed(1)}X
-                    </span>
-                  </div>
-                  <input
-                    type="range"
-                    min={0.5}
-                    max={2.0}
-                    step={0.1}
-                    value={settings.speedRate}
-                    onChange={(e) =>
-                      setSettings((s) => ({
-                        ...s,
-                        speedRate: Number.parseFloat(e.target.value),
-                      }))
-                    }
-                    className="hex6-range"
-                  />
-                </div>
-
-                {/* Opacity */}
-                <div className="flex flex-col gap-1.5">
-                  <div className="flex items-center justify-between text-xs">
-                    <span className="text-[var(--fg-muted)]">不透明度</span>
-                    <span className="font-display-en text-[var(--fg)]">
-                      {Math.round(settings.opacity * 100)}%
-                    </span>
-                  </div>
-                  <input
-                    type="range"
-                    min={0.1}
-                    max={1.0}
-                    step={0.05}
-                    value={settings.opacity}
-                    onChange={(e) =>
-                      setSettings((s) => ({
-                        ...s,
-                        opacity: Number.parseFloat(e.target.value),
-                      }))
-                    }
-                    className="hex6-range"
-                  />
-                </div>
-
-                {/* Font size */}
-                <div className="flex flex-col gap-1.5">
-                  <div className="flex items-center justify-between text-xs">
-                    <span className="text-[var(--fg-muted)]">弹幕字号</span>
-                    <span className="font-display-en text-[var(--fg)]">
-                      {settings.fontSize}PX
-                    </span>
-                  </div>
-                  <input
-                    type="range"
-                    min={16}
-                    max={34}
-                    step={1}
-                    value={settings.fontSize}
-                    onChange={(e) =>
-                      setSettings((s) => ({
-                        ...s,
-                        fontSize: Number.parseInt(e.target.value, 10),
-                      }))
-                    }
-                    className="hex6-range"
-                  />
-                </div>
-
-                {/* Display area */}
-                <div className="flex flex-col gap-1.5">
-                  <span className="text-xs text-[var(--fg-muted)]">
-                    显示区域
-                  </span>
-                  <div className="grid grid-cols-4 gap-1.5">
-                    {AREA_PRESETS.map((pct) => {
-                      const active = settings.areaPercent === pct;
-                      return (
-                        <button
-                          key={pct}
-                          type="button"
-                          onClick={() =>
-                            setSettings((s) => ({ ...s, areaPercent: pct }))
-                          }
-                          className={`font-display-en border py-1 text-xs transition-colors cursor-pointer ${
-                            active
-                              ? "border-[var(--accent)] bg-[var(--accent)] text-[var(--accent-fg)]"
-                              : "border-[var(--border)] bg-[var(--bg)] text-[var(--fg-muted)] hover:border-[var(--border-strong)] hover:text-[var(--fg)]"
-                          }`}
-                        >
-                          {pct}%
-                        </button>
-                      );
-                    })}
-                  </div>
-                </div>
-
-                {/* Anti-overlap */}
-                <label className="flex items-center justify-between border-t border-[var(--border)] pt-3 text-xs text-[var(--fg-muted)] cursor-pointer">
-                  <span>防弹幕重叠</span>
-                  <input
-                    type="checkbox"
-                    checked={settings.antiOverlap}
-                    onChange={(e) =>
-                      setSettings((s) => ({
-                        ...s,
-                        antiOverlap: e.target.checked,
-                      }))
-                    }
-                    className="h-3.5 w-3.5 accent-[var(--accent)]"
-                  />
-                </label>
               </div>
             </div>
           </aside>

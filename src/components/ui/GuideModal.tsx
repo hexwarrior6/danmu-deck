@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import { createPortal } from "react-dom";
 import { Bookmark, Check, Copy, X } from "lucide-react";
 
 interface GuideModalProps {
@@ -43,14 +44,14 @@ export function GuideModal({ open, onClose }: GuideModalProps) {
     }
   };
 
-  if (!open) return null;
+  if (!open || typeof document === "undefined") return null;
 
-  return (
+  return createPortal(
     <div
       role="dialog"
       aria-modal="true"
       aria-labelledby="guide-modal-title"
-      className="fixed inset-0 z-50 flex items-center justify-center bg-[#080B0C]/80 p-4"
+      className="fixed inset-0 z-[9999] flex items-center justify-center bg-[#080B0C]/80 p-4"
       onClick={(e) => {
         if (e.target === e.currentTarget) onClose();
       }}
@@ -203,6 +204,7 @@ export function GuideModal({ open, onClose }: GuideModalProps) {
           </button>
         </div>
       </div>
-    </div>
+    </div>,
+    document.body,
   );
 }
