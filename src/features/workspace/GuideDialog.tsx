@@ -11,16 +11,128 @@ export const GUIDE_DIALOG_ID = "hx-guide";
 const RRMJ_ID_BOOKMARKLET =
   "javascript:(function(){var es=performance.getEntriesByType('resource').map(function(e){return e.name;});var id='';for(var i=es.length-1;i>=0;i--){var m=es[i].match(/\\/v1\\/produce\\/danmu\\/EPISODE\\/(\\d+)/i);if(m){id=m[1];break;}}if(!id){alert('未检测到人人视频弹幕请求，请先开始播放当前集（或切换一下集数）后再点击此书签。');return;}if(navigator.clipboard&&navigator.clipboard.writeText){navigator.clipboard.writeText(id).catch(function(){});}window.prompt('已提取当前集弹幕 ID（已尝试自动复制），直接粘贴到 DanmuDeck「人人视频」输入框即可：',id);})();";
 
-// Cut Frost modal dialog that holds the in-app guide. It must live inside the
-// mounted region that owns the header, so mount() binds Esc, backdrop and
-// button.close, and native showModal() keeps the player inert while it is open.
+// Cut Frost modal dialog that holds the in-app guide. It stays inside the
+// header's mounted region so data-hx-open and openPanel() open it, while a
+// capture-phase close handler drives a smooth forward exit (solid surface,
+// ease-out fade) instead of Cut Frost's reversed-entrance dismissal.
 export function GuideDialog() {
   const [copied, setCopied] = useState(false);
+  const dialogRef = useRef<HTMLDialogElement | null>(null);
   const bookmarkRef = useRef<HTMLAnchorElement | null>(null);
+  const closingRef = useRef(false);
+  const exitAnimsRef = useRef<Animation[]>([]);
 
   // Set javascript: href via DOM ref to keep React happy and drag-to-bookmarks working
   useEffect(() => {
     bookmarkRef.current?.setAttribute("href", RRMJ_ID_BOOKMARKLET);
+  }, []);
+
+  useEffect(() => {
+    const dialog = dialogRef.current;
+    if (!dialog) return;
+
+    const finishClose = () => {
+      const anims = exitAnimsRef.current;
+      exitAnimsRef.current = [];
+      closingRef.current = false;
+      dialog.removeAttribute("data-closing");
+      dialog.hidden = true;
+      if (dialog.open) dialog.close();
+      if (!document.querySelector(".hx dialog.modal[open]")) {
+        document.documentElement.style.removeProperty("--hx-gap");
+      }
+      // Clear forwards fill only after hidden/close have removed the dialog from paint.
+      for (const anim of anims) anim.cancel();
+    };
+
+    const startClose = () => {
+      if (!dialog.open || closingRef.current) return;
+      closingRef.current = true;
+      dialog.setAttribute("data-closing", "true");
+
+      const panel = dialog.firstElementChild as HTMLElement | null;
+      const reducedMotion = window.matchMedia(
+        "(prefers-reduced-motion: reduce)",
+      ).matches;
+
+      if (!panel || reducedMotion) {
+        finishClose();
+        return;
+      }
+
+      const currentBackdrop = getComputedStyle(dialog).backgroundColor;
+      const panelStyle = getComputedStyle(panel);
+      const currentOpacity = panelStyle.opacity;
+      const currentTransform =
+        panelStyle.transform === "none"
+          ? "translateY(0) scale(1)"
+          : panelStyle.transform;
+
+      for (const anim of [dialog, panel].flatMap((el) => el.getAnimations())) {
+        if (anim instanceof CSSAnimation && anim.animationName.startsWith("guide-")) {
+          anim.cancel();
+        }
+      }
+
+      const duration = 140;
+      const dimOut = dialog.animate(
+        [
+          { backgroundColor: currentBackdrop },
+          { backgroundColor: "transparent" },
+        ],
+        { duration, easing: "ease-out", fill: "forwards" },
+      );
+
+      const panelOut = panel.animate(
+        [
+          { opacity: currentOpacity, transform: currentTransform },
+          { opacity: 0, transform: "translateY(8px) scale(0.988)" },
+        ],
+        {
+          duration,
+          easing: "cubic-bezier(0.32, 0, 0.67, 1)",
+          fill: "forwards",
+        },
+      );
+
+      exitAnimsRef.current = [dimOut, panelOut];
+      Promise.allSettled([dimOut.finished, panelOut.finished]).then(() => {
+        if (closingRef.current) finishClose();
+      });
+    };
+
+    // Intercept before Cut Frost's bubbling mount() listener on <dialog>.
+    const onClickCapture = (event: MouseEvent) => {
+      if (closingRef.current) {
+        event.stopPropagation();
+        return;
+      }
+      const target = event.target;
+      if (
+        target === dialog ||
+        (target instanceof Element && target.closest("button.close"))
+      ) {
+        event.stopPropagation();
+        startClose();
+      }
+    };
+
+    const onCancelCapture = (event: Event) => {
+      event.preventDefault();
+      event.stopPropagation();
+      startClose();
+    };
+
+    dialog.addEventListener("click", onClickCapture, true);
+    dialog.addEventListener("cancel", onCancelCapture, true);
+    return () => {
+      dialog.removeEventListener("click", onClickCapture, true);
+      dialog.removeEventListener("cancel", onCancelCapture, true);
+      for (const anim of exitAnimsRef.current) anim.cancel();
+      exitAnimsRef.current = [];
+      closingRef.current = false;
+      dialog.removeAttribute("data-closing");
+    };
   }, []);
 
   const handleCopyBookmarklet = async () => {
@@ -35,6 +147,7 @@ export function GuideDialog() {
 
   return (
     <dialog
+      ref={dialogRef}
       id={GUIDE_DIALOG_ID}
       className="modal"
       aria-labelledby="hx-guide-title"

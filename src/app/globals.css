@@ -79,6 +79,40 @@ body {
   background-color: var(--page-accent);
 }
 
+/* Override Cut Frost's modal blur and reversed-entrance exit for #hx-guide:
+   - Animating opacity on a backdrop-filtered, clip-pathed .dialog drops the blur
+     mid-fade and flashes the background through the translucent surface.
+   - Reversing the ease-out enter keyframe stalls ~100ms then jumps at the end.
+   Non-hx-* animation names also keep Cut Frost's dismissLayer() from reversing
+   these keyframes, so GuideDialog drives its own smooth forward exit. */
+@keyframes guide-dimIn {
+  from {
+    background-color: transparent;
+  }
+}
+
+@keyframes guide-enterPanel {
+  from {
+    transform: translateY(10px) scale(0.985);
+    opacity: 0;
+  }
+}
+
+.hx #hx-guide.modal {
+  animation: guide-dimIn var(--time) ease-out both;
+}
+
+.hx #hx-guide.modal[data-closing="true"] {
+  pointer-events: none;
+}
+
+.hx #hx-guide .dialog {
+  background: var(--bg);
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+  animation: guide-enterPanel var(--time) var(--ease) both;
+}
+
 /* Respect reduced motion */
 @media (prefers-reduced-motion: reduce) {
   *,
