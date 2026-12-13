@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import localFont from "next/font/local";
 import Script from "next/script";
+import "@hexwarrior6/web-ui/style.css";
 import "./globals.css";
 
 const smileySans = localFont({
@@ -68,7 +69,7 @@ export default function RootLayout({
       <head>
         <script dangerouslySetInnerHTML={{ __html: themeInitScript }} />
       </head>
-      <body className="min-h-screen antialiased selection:bg-[var(--accent)] selection:text-[var(--accent-fg)]">
+      <body className="min-h-screen antialiased selection:bg-[var(--page-accent)] selection:text-[var(--page-accent-ink)]">
         {children}
         {clarityId ? (
           <Script id="ms-clarity" strategy="afterInteractive">

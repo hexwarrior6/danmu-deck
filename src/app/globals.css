@@ -1,26 +1,17 @@
 @import "tailwindcss";
 
+/* Page shell palette (Hex6 VI). Only markup outside Cut Frost regions reads
+   these; components inside .hx carry the library's own tokens. */
 :root {
-  /* Hex6 VI canonical palette */
-  --hex6-ink: #080b0c;
-  --hex6-paper: #f7f5ef;
-  --hex6-orange: #ff6a2b;
-  --hex6-slate: #3a4652;
-
-  /* Default dark cinema theme (Explorer Black) */
-  --bg: #080b0c;
-  --bg-elevated: #0f1315;
-  --bg-subtle: #14191c;
-  --fg: #f7f5ef;
-  --fg-muted: #9aa5b1;
-  --fg-subtle: #6b7785;
-  --border: #232b32;
-  --border-strong: #3a4652;
-  --accent: #ff6a2b;
-  --accent-hover: #ff7e47;
-  --accent-fg: #080b0c;
-  --danger: #e5484d;
-  --success: #3dd68c;
+  --page: #080b0c;
+  --page-deck: #0f1315;
+  --page-ink: #f7f5ef;
+  --page-ink-muted: #9aa5b1;
+  --page-ink-subtle: #6b7785;
+  --page-rule: #232b32;
+  --page-rule-strong: #3a4652;
+  --page-accent: #ff6a2b;
+  --page-accent-ink: #080b0c;
 
   --font-system: system-ui, -apple-system, "PingFang SC", "Microsoft YaHei", sans-serif;
   color-scheme: dark;
@@ -28,19 +19,15 @@
 
 [data-theme="light"] {
   color-scheme: light;
-  --bg: #f7f5ef;
-  --bg-elevated: #ffffff;
-  --bg-subtle: #edeae0;
-  --fg: #080b0c;
-  --fg-muted: #3a4652;
-  --fg-subtle: #66727e;
-  --border: #d9d5c9;
-  --border-strong: #3a4652;
-  --accent: #ff6a2b;
-  --accent-hover: #e5571b;
-  --accent-fg: #f7f5ef;
-  --danger: #c62a2f;
-  --success: #1b8a5a;
+  --page: #f7f5ef;
+  --page-deck: #ffffff;
+  --page-ink: #080b0c;
+  --page-ink-muted: #3a4652;
+  --page-ink-subtle: #66727e;
+  --page-rule: #d9d5c9;
+  --page-rule-strong: #3a4652;
+  --page-accent: #ff6a2b;
+  --page-accent-ink: #f7f5ef;
 }
 
 * {
@@ -51,8 +38,8 @@ html,
 body {
   margin: 0;
   padding: 0;
-  background-color: var(--bg);
-  color: var(--fg);
+  background-color: var(--page);
+  color: var(--page-ink);
   font-family: var(--font-system);
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
@@ -69,40 +56,10 @@ body {
   font-style: normal;
 }
 
-/* Custom hairline range input (Hex6 style: crisp, no fuzzy shadows) */
-input[type="range"].hex6-range {
-  -webkit-appearance: none;
-  appearance: none;
-  width: 100%;
-  height: 2px;
-  background: var(--border-strong);
-  outline: none;
-  cursor: pointer;
-}
-
-input[type="range"].hex6-range::-webkit-slider-thumb {
-  -webkit-appearance: none;
-  appearance: none;
-  width: 12px;
-  height: 12px;
-  background: var(--accent);
-  border: 1.5px solid var(--bg);
-  cursor: pointer;
-}
-
-input[type="range"].hex6-range::-moz-range-thumb {
-  width: 12px;
-  height: 12px;
-  border-radius: 0;
-  background: var(--accent);
-  border: 1.5px solid var(--bg);
-  cursor: pointer;
-}
-
 /* Subtle Hex6-styled scrollbars (dark & light theme aware) */
 * {
   scrollbar-width: thin;
-  scrollbar-color: var(--border-strong) transparent;
+  scrollbar-color: var(--page-rule-strong) transparent;
 }
 
 *::-webkit-scrollbar {
@@ -115,11 +72,11 @@ input[type="range"].hex6-range::-moz-range-thumb {
 }
 
 *::-webkit-scrollbar-thumb {
-  background-color: var(--border-strong);
+  background-color: var(--page-rule-strong);
 }
 
 *::-webkit-scrollbar-thumb:hover {
-  background-color: var(--accent);
+  background-color: var(--page-accent);
 }
 
 /* Respect reduced motion */

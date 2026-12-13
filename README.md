@@ -17,6 +17,7 @@
     <a href="https://react.dev/"><img src="https://img.shields.io/badge/React-19-20232A?style=flat-square&logo=react&logoColor=61DAFB" alt="React 19" /></a>
     <a href="https://www.typescriptlang.org/"><img src="https://img.shields.io/badge/TypeScript-5-3178C6?style=flat-square&logo=typescript&logoColor=white" alt="TypeScript" /></a>
     <a href="https://tailwindcss.com/"><img src="https://img.shields.io/badge/Tailwind%20CSS-v4-06B6D4?style=flat-square&logo=tailwindcss&logoColor=white" alt="Tailwind CSS v4" /></a>
+    <a href="https://www.npmjs.com/package/@hexwarrior6/web-ui"><img src="https://img.shields.io/badge/UI-Cut%20Frost-FF6A2B?style=flat-square" alt="Cut Frost" /></a>
     <a href="https://artplayer.org/"><img src="https://img.shields.io/badge/Player-ArtPlayer-FF6A2B?style=flat-square" alt="ArtPlayer" /></a>
   </p>
 
@@ -34,7 +35,7 @@
 
 ## 简介
 
-**DanmuDeck** 是面向桌面与移动端浏览器打造的本地弹幕放映台。基于 **Next.js（App Router）**、**ArtPlayer** 与 **Hex6 VI** 视觉系统重构，兼顾极简观影沉浸感与全栈扩展能力：
+**DanmuDeck** 是面向桌面与移动端浏览器打造的本地弹幕放映台。基于 **Next.js（App Router）**、**ArtPlayer**、**Cut Frost**（`@hexwarrior6/web-ui`）组件库与 **Hex6 VI** 视觉系统构建，兼顾极简观影沉浸感与全栈扩展能力：
 
 - 本地视频（MP4 / MKV / WebM）、字幕（`.srt` / `.vtt`）与本地弹幕文件**完全在浏览器内存中处理**，不经过服务器，保护隐私且零流量消耗。
 - 在线弹幕通过 Next.js 服务端代理统一拉取与标准化，自动绕过浏览器 CORS，支持 **哔哩哔哩视频页链接** 与 **人人视频单集 ID**（附带一键提取书签）。
@@ -62,7 +63,7 @@
   - **人人视频**：站内提供 **「提取人人弹幕 ID」** 浏览器书签，在播放页一键提取并复制当前集数字 ID，粘贴即看；自动兼容 `yichengwlkj.com` 与 `rrmj.plus` 接口。
 - **开箱即用的完整弹幕体验**：由 `ArtPlayer` + `artplayer-plugin-danmuku` 提供原生速度、透明度、字号、显示区域、防重叠过滤与实时发送弹幕能力。
 - **URL 参数直达**：支持通过查询参数直接打开直播流与在线弹幕，方便收藏与分享。
-- **Hex6 VI 设计系统**：桌面端一屏无滚动条一体化对齐布局，探索黑（`#080B0C`）/ 暖纸白（`#F7F5EF`）双主题一键切换，右上角内置交互式使用说明弹窗。
+- **Hex6 VI 设计系统**：界面组件统一使用 Cut Frost（`@hexwarrior6/web-ui`），桌面端一屏无滚动条一体化对齐布局，探索黑（`#080B0C`）/ 暖纸白（`#F7F5EF`）双主题一键切换，右上角内置交互式使用说明弹窗。
 
 ---
 
@@ -115,10 +116,11 @@ flowchart LR
 | 类别 | 选型 | 说明 |
 | --- | --- | --- |
 | **全栈框架** | Next.js 15（App Router）+ React 19 | 页面静态预渲染 + Node.js Route Handlers 代理弹幕 |
-| **类型与样式** | TypeScript 5 + Tailwind CSS v4 | Hex6 Design Tokens 映射为语义化 CSS 变量 |
+| **类型与样式** | TypeScript 5 + Tailwind CSS v4 | 页面布局与 Hex6 Design Tokens 语义化 CSS 变量 |
+| **界面组件** | Cut Frost（`@hexwarrior6/web-ui`） | 按钮、分段选择、输入框、弹窗、Toast、Chip 等原生 Web 组件；视频舞台位于组件库作用域之外，播放器样式互不干扰 |
 | **播放器内核** | ArtPlayer 5 + `artplayer-plugin-danmuku` | 原生弹幕控制条、防重叠、倍速、画中画与全屏 |
 | **流媒体引擎** | `hls.js` | 跨浏览器 `.m3u8` 直播流解码支持 |
-| **图标与品牌** | `lucide-react` + Hex6 VI | 定制 24×24 均匀描边 SVG Favicon、得意黑 & Hex6 Sans Regular |
+| **图标与品牌** | Cut Frost 内置图标 + Hex6 VI | 定制 24×24 均匀描边 SVG Favicon、得意黑 & Hex6 Sans Regular |
 
 ### 项目目录
 
@@ -132,19 +134,20 @@ danmu-deck/
 │   ├── app/
 │   │   ├── layout.tsx                 # 本地 WOFF2 字体、主题初始化、Meta
 │   │   ├── page.tsx                   # 主工作台入口
-│   │   ├── globals.css                # Hex6 色彩变量与基础样式
+│   │   ├── globals.css                # 页面级 Hex6 色彩变量与基础样式
 │   │   └── api/danmaku/fetch/route.ts # 服务端弹幕统一解析与代理接口
 │   ├── assets/fonts/                  # Smiley Sans & Hex6 Sans WOFF2 与 OFL 许可
 │   ├── components/
-│   │   ├── brand/                     # Hex6 Wordmark 与深/浅主题切换
-│   │   └── ui/                        # 站内说明弹窗与书签提取工具（GuideModal）
+│   │   └── brand/                     # Hex6 Wordmark 字标
+│   ├── lib/
+│   │   └── hex6.tsx                   # Cut Frost 的 React 生命周期绑定（mount / refresh / destroy）
 │   └── features/
 │       ├── player/                    # ArtPlayer + HLS 客户端封装（DanmuPlayer）
 │       ├── danmaku/
 │       │   ├── types.ts               # 统一数据模型
 │       │   ├── normalize.ts           # XML / JSON 轻量格式化器
 │       │   └── resolvers/             # B站、人人视频、直链解析与 SSRF 防护
-│       └── workspace/                 # 一体化对齐放映台工作台（PlayerWorkspace）
+│       └── workspace/                 # 一体化对齐放映台工作台（PlayerWorkspace）与使用说明弹窗（GuideDialog）
 ├── next.config.ts
 └── package.json
 ```
@@ -193,6 +196,7 @@ npm run start       # 启动生产构建预览
 
 ## 🙏 致谢与协议
 
+- 界面组件：[Cut Frost](https://www.npmjs.com/package/@hexwarrior6/web-ui)（`@hexwarrior6/web-ui`）
 - 播放器与流媒体：[ArtPlayer](https://github.com/zhw2590582/ArtPlayer) · [hls.js](https://github.com/video-dev/hls.js)
 - 字体授权：得意黑（Smiley Sans）与 Oxanium 遵循 SIL Open Font License 1.1，授权文件随字体保存在 [`src/assets/fonts/`](src/assets/fonts/)
 - 本项目基于 **GNU General Public License v2.0** 开源，详见 [LICENSE](LICENSE)
